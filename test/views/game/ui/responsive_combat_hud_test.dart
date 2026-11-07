@@ -5,6 +5,8 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/theme/app_typography.dart';
+import 'package:gunwave/views/game/abilities/ability_visual_style.dart';
+import 'package:gunwave/views/game/ui/components/ability_badge_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/game/ui/components/combat_hud_component.dart';
@@ -23,6 +25,7 @@ void main() {
       safeAreaInsets: const EdgeInsets.fromLTRB(24, 12, 20, 14),
       showAbility: true,
       showKeyboardGuide: false,
+      abilityStyle: AbilityVisualStyle.flameBrand,
       onPause: () {},
       onActivateAbility: () {},
     );
@@ -41,6 +44,9 @@ void main() {
           .whereType<AssetPanelComponent>()
           .elementAt(1);
       final abilityButton = hud.children.whereType<AssetButtonComponent>().last;
+      final abilityBadge = abilityButton.children
+          .whereType<AbilityBadgeComponent>()
+          .single;
       final abilityLabel = abilityButton.children
           .whereType<TextComponent<SpriteFontRenderer>>()
           .single;
@@ -59,6 +65,16 @@ void main() {
           Vector2(abilityButton.width / 2, abilityButton.height / 2),
         ),
         isTrue,
+      );
+      expect(abilityBadge.x, greaterThanOrEqualTo(0));
+      expect(abilityBadge.y, greaterThanOrEqualTo(0));
+      expect(
+        abilityBadge.x + abilityBadge.width,
+        lessThanOrEqualTo(abilityButton.width),
+      );
+      expect(
+        abilityBadge.y + abilityBadge.height,
+        lessThanOrEqualTo(abilityButton.height),
       );
       final preferredScale = AppTypography.bitmapScale(
         abilityButton.labelFontSize,

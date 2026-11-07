@@ -9,8 +9,10 @@ import 'package:gunwave/data/constants/game/game_button.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/constants/game/game_ui.dart';
 import 'package:gunwave/theme/app_typography.dart';
+import 'package:gunwave/views/game/abilities/ability_visual_style.dart';
 import 'package:gunwave/views/game/ui/bitmap_font.dart';
 import 'package:gunwave/views/game/ui/campaign_ui_labels.dart';
+import 'package:gunwave/views/game/ui/components/ability_badge_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_progress_bar_component.dart';
@@ -25,6 +27,9 @@ class CombatHudSnapshot {
     required this.roundCount,
     required this.abilityAvailable,
     required this.abilityStatus,
+    this.abilityStyle,
+    this.abilityCooldownProgress = 0,
+    this.abilityActive = false,
     this.bossHealth,
     this.bossMaxHealth,
   });
@@ -35,6 +40,9 @@ class CombatHudSnapshot {
   final int roundCount;
   final bool abilityAvailable;
   final String abilityStatus;
+  final AbilityVisualStyle? abilityStyle;
+  final double abilityCooldownProgress;
+  final bool abilityActive;
   final int? bossHealth;
   final int? bossMaxHealth;
 
@@ -59,6 +67,7 @@ class CombatHudComponent extends PositionComponent {
     required AssetProgressBarComponent bossBar,
     required AssetButtonComponent pauseButton,
     required AssetButtonComponent abilityButton,
+    required this._abilityBadge,
     required TextComponent<SpriteFontRenderer> abilityStatus,
     required TextComponent<SpriteFontRenderer> keyboardGuide,
   }) : _labels = labels,
@@ -125,6 +134,7 @@ class CombatHudComponent extends PositionComponent {
   final AssetProgressBarComponent _bossBar;
   final AssetButtonComponent _pauseButton;
   final AssetButtonComponent _abilityButton;
+  final AbilityBadgeComponent? _abilityBadge;
   final TextComponent<SpriteFontRenderer> _abilityStatus;
   final TextComponent<SpriteFontRenderer> _keyboardGuide;
 
@@ -135,6 +145,7 @@ class CombatHudComponent extends PositionComponent {
     required EdgeInsets safeAreaInsets,
     required bool showAbility,
     required bool showKeyboardGuide,
+    AbilityVisualStyle? abilityStyle,
     required VoidCallback onPause,
     required VoidCallback onActivateAbility,
   }) async {
@@ -217,6 +228,16 @@ class CombatHudComponent extends PositionComponent {
           )
           ..isVisible = showAbility
           ..enabled = showAbility;
+    final abilityBadge = showAbility
+        ? AbilityBadgeComponent(
+            style: abilityStyle,
+            size: Vector2.all(GameHudStyle.abilityBadgeSize),
+            anchor: Anchor.center,
+          )
+        : null;
+    if (abilityBadge != null) {
+      abilityButton.add(abilityBadge);
+    }
     final abilityStatus = TextComponent<SpriteFontRenderer>(
       text: showAbility ? labels.ready : '',
       textRenderer: font,
@@ -247,6 +268,7 @@ class CombatHudComponent extends PositionComponent {
       bossBar: bossBar,
       pauseButton: pauseButton,
       abilityButton: abilityButton,
+      abilityBadge: abilityBadge,
       abilityStatus: abilityStatus,
       keyboardGuide: keyboardGuide,
     );
@@ -254,22 +276,38 @@ class CombatHudComponent extends PositionComponent {
 
   CombatHudSnapshot? _snapshot;
   double _noticeRemaining = 0;
+  final Vector2 _noticeBasePosition = Vector2.zero();
+  double _noticeRevealProgress = 1;
+  bool? _previousAbilityAvailable;
 
   /// Shows a short localized game notice in the Flame HUD.
   void showNotice(String message) {
     _noticeText.text = message;
-    _noticeRemaining = _noticeDurationSeconds;
-    _noticePanel.isVisible = message.isNotEmpty;
+    final isVisible = message.isNotEmpty;
+    _noticeRemaining = isVisible ? _noticeDurationSeconds : 0;
+    _noticePanel.isVisible = isVisible;
+    _noticeRevealProgress = isVisible ? 0 : 1;
+    _applyNoticeReveal();
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    if (!_noticePanel.isVisible || !dt.isFinite || dt <= 0) return;
+    if (!dt.isFinite || dt <= 0) return;
+    if (!_noticePanel.isVisible) return;
+    if (_noticeRevealProgress < 1) {
+      _noticeRevealProgress = math.min(
+        1,
+        _noticeRevealProgress + dt / GameHudStyle.noticeRevealDuration,
+      );
+      _applyNoticeReveal();
+    }
     _noticeRemaining = math.max(0, _noticeRemaining - dt).toDouble();
     if (_noticeRemaining == 0) {
       _noticePanel.isVisible = false;
       _noticeText.text = '';
+      _noticeRevealProgress = 1;
+      _applyNoticeReveal();
     }
   }
 
@@ -293,6 +331,21 @@ class CombatHudComponent extends PositionComponent {
     } else {
       _bossText.text = '';
     }
+    final badge = _abilityBadge;
+    if (badge != null) {
+      if (snapshot.abilityStyle != null || badge.style == null) {
+        badge.style = snapshot.abilityStyle;
+      }
+      badge.setState(
+        enabled: snapshot.abilityAvailable,
+        active: snapshot.abilityActive,
+        cooldownProgress: snapshot.abilityCooldownProgress,
+      );
+      if (_previousAbilityAvailable == false && snapshot.abilityAvailable) {
+        badge.pulse();
+      }
+    }
+    _previousAbilityAvailable = snapshot.abilityAvailable;
     _abilityButton.enabled = snapshot.abilityAvailable;
     _abilityStatus.text = _abilityButton.isVisible
         ? snapshot.abilityStatus
@@ -426,6 +479,7 @@ class CombatHudComponent extends PositionComponent {
     _noticePanel
       ..size.setValues(noticeWidth, _noticePanelHeight * scale)
       ..position.setValues(noticeLeft, noticeTop);
+    _noticeBasePosition.setValues(noticeLeft, noticeTop);
     _noticeText
       ..position.setValues(
         noticeLeft + noticeWidth / 2,
@@ -441,6 +495,7 @@ class CombatHudComponent extends PositionComponent {
           responsiveScale: scale,
         ),
       );
+    _applyNoticeReveal();
 
     final abilityWidth = _abilityButtonWidth * scale;
     final abilityHeight = _abilityButtonHeight * scale;
@@ -454,6 +509,20 @@ class CombatHudComponent extends PositionComponent {
     _abilityButton
       ..size = Vector2(abilityWidth, abilityHeight)
       ..position.setValues(abilityX, abilityY);
+    _abilityButton.labelOffset = Vector2(
+      0,
+      GameHudStyle.abilityLabelOffsetY * scale,
+    );
+    final badge = _abilityBadge;
+    if (badge != null) {
+      final badgeSize = GameHudStyle.abilityBadgeSize * scale;
+      badge
+        ..size = Vector2.all(badgeSize)
+        ..position.setValues(
+          abilityWidth / 2,
+          GameHudStyle.abilityBadgeTopInset * scale + badgeSize / 2,
+        );
+    }
     _abilityStatus
       ..position.setValues(
         abilityX + abilityWidth / 2,
@@ -498,4 +567,18 @@ class CombatHudComponent extends PositionComponent {
     srcPosition: Vector2(crop.left, crop.top),
     srcSize: Vector2(crop.width, crop.height),
   );
+
+  void _applyNoticeReveal() {
+    final progress = _noticeRevealProgress.clamp(0.0, 1.0).toDouble();
+    final eased = 1 - math.pow(1 - progress, 3).toDouble();
+    final offset = GameHudStyle.noticeRevealOffset * (1 - eased);
+    _noticePanel.position.setValues(
+      _noticeBasePosition.x - offset,
+      _noticeBasePosition.y,
+    );
+    _noticeText.position.setValues(
+      _noticeBasePosition.x + _noticePanel.width / 2 - offset,
+      _noticeBasePosition.y + _noticePanel.height / 2,
+    );
+  }
 }

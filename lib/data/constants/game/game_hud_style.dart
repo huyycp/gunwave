@@ -35,8 +35,12 @@ abstract final class GameHudStyle {
   static const abilitySize = 56.0;
   static const abilityIconSize = 26.0;
   static const abilityBadgeSize = 28.0;
+  static const abilityBadgeTopInset = 5.0;
+  static const abilityLabelOffsetY = 14.0;
   static const abilityBadgeCellSize = 3.0;
   static const abilityReadyPulseDuration = .45;
+  static const noticeRevealDuration = .18;
+  static const noticeRevealOffset = 18.0;
   static const healthBackground = Color(0xFF641C25);
   static const healthFill = Color(0xFF238B50);
   static const healthCriticalFill = Color(0xFFE64A3B);

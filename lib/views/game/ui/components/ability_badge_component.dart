@@ -25,7 +25,7 @@ class AbilityBadgeComponent extends PositionComponent {
     'hex_seal': ['01110', '11011', '10001', '11011', '01110'],
   };
 
-  final AbilityVisualStyle? style;
+  AbilityVisualStyle? style;
   final Paint _paint = Paint()..isAntiAlias = false;
   bool _isEnabled = true;
   bool _isActive = false;

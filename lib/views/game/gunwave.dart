@@ -14,6 +14,7 @@ import 'package:gunwave/utils/enum_utils.dart';
 import 'package:gunwave/views/game/abilities/ability_controller.dart';
 import 'package:gunwave/views/game/abilities/ability_registry.dart';
 import 'package:gunwave/views/game/abilities/game_ability_context.dart';
+import 'package:gunwave/views/game/abilities/ability_visual_style.dart';
 import 'package:gunwave/views/game/components/character.dart';
 import 'package:gunwave/views/game/components/monster.dart';
 import 'package:gunwave/views/game/components/stage.dart';
@@ -118,6 +119,9 @@ class Gunwave extends FlameGame
       safeAreaInsets: safeAreaInsets,
       showAbility: abilities.ability != null,
       showKeyboardGuide: playMode.isKeyboard,
+      abilityStyle: abilities.ability == null
+          ? null
+          : AbilityVisualStyle.forKey(abilities.ability!.definition.key),
       onPause: () => onPauseRequested?.call(),
       onActivateAbility: activateAbility,
     );
@@ -243,6 +247,16 @@ class Gunwave extends FlameGame
         : null;
     final cooldown = abilities.cooldownRemaining.ceil();
     final active = abilities.activeRemaining.ceil();
+    final definition = abilities.ability?.definition;
+    final cooldownSeconds = (definition?.cooldownMs ?? 0) / 1000;
+    final cooldownProgress = cooldownSeconds <= 0
+        ? 0.0
+        : (abilities.cooldownRemaining / cooldownSeconds)
+              .clamp(0.0, 1.0)
+              .toDouble();
+    final abilityStyle = definition == null
+        ? null
+        : AbilityVisualStyle.forKey(definition.key);
     final abilityStatus = cooldown > 0
         ? campaignUiLabels.abilityCooldown(cooldown)
         : active > 0
@@ -257,6 +271,9 @@ class Gunwave extends FlameGame
         roundCount: campaignStage.rounds.length,
         abilityAvailable: abilities.canActivate,
         abilityStatus: abilityStatus,
+        abilityStyle: abilityStyle,
+        abilityCooldownProgress: cooldownProgress,
+        abilityActive: active > 0,
         bossHealth: boss?.hp,
         bossMaxHealth: boss?.maxHealth,
       ),
