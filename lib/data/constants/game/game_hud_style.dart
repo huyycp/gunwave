@@ -34,6 +34,9 @@ abstract final class GameHudStyle {
   static const criticalHealthRatio = .25;
   static const abilitySize = 56.0;
   static const abilityIconSize = 26.0;
+  static const abilityBadgeSize = 28.0;
+  static const abilityBadgeCellSize = 3.0;
+  static const abilityReadyPulseDuration = .45;
   static const healthBackground = Color(0xFF641C25);
   static const healthFill = Color(0xFF238B50);
   static const healthCriticalFill = Color(0xFFE64A3B);
@@ -43,4 +46,7 @@ abstract final class GameHudStyle {
   static const foreground = Colors.white;
   static const damageTaken = Color(0xFFFF7777);
   static const damageDealt = Color(0xFFFFDB78);
+  static const abilityGlyphOutline = Color(0xFF171525);
+  static const abilityCooldownOverlay = Color(0xB8171525);
+  static const abilityReadyPulse = Color(0xFFFFE28A);
 }

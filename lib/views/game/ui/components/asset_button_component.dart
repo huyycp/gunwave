@@ -25,6 +25,7 @@ class AssetButtonComponent extends PositionComponent
     String label = '',
     this.labelRenderer,
     double? labelFontSize,
+    this.selected = false,
     this.onPressed,
     NineSliceBorders borders = NineSliceBorders.squareButton,
     super.position,
@@ -61,7 +62,9 @@ class AssetButtonComponent extends PositionComponent
   GameButtonState _buttonState;
   bool _isPressed = false;
   bool _isHovered = false;
+  bool selected;
   TextComponent<SpriteFontRenderer>? _label;
+  final Vector2 _labelOffset = Vector2.zero();
 
   bool get enabled => _buttonState != GameButtonState.disabled;
 
@@ -86,13 +89,22 @@ class AssetButtonComponent extends PositionComponent
     _updateLabelScale();
   }
 
+  Vector2 get labelOffset => _labelOffset.clone();
+
+  set labelOffset(Vector2 value) {
+    _labelOffset.setFrom(value);
+    _updateLabelPosition();
+  }
+
   /// Returns the drawn sprite state; the caller may resize [size] freely.
   GameButtonState get visualState {
     if (_buttonState == GameButtonState.disabled) {
       return GameButtonState.disabled;
     }
     if (_isPressed) return GameButtonState.pressed;
-    return _isHovered ? GameButtonState.hovered : GameButtonState.enabled;
+    return _isHovered || selected
+        ? GameButtonState.hovered
+        : GameButtonState.enabled;
   }
 
   @override
@@ -100,10 +112,7 @@ class AssetButtonComponent extends PositionComponent
     super.size = value;
     final label = _label;
     if (label != null) {
-      label.position.setValues(
-        width / 2,
-        height / 2 + GameHudStyle.buttonLabelOpticalOffsetForHeight(height),
-      );
+      _updateLabelPosition();
       _updateLabelScale();
     }
   }
@@ -176,13 +185,21 @@ class AssetButtonComponent extends PositionComponent
       text: value,
       textRenderer: renderer,
       anchor: Anchor.center,
-      position: Vector2(
-        width / 2,
-        height / 2 + GameHudStyle.buttonLabelOpticalOffsetForHeight(height),
-      ),
     );
     add(_label!);
+    _updateLabelPosition();
     _updateLabelScale();
+  }
+
+  void _updateLabelPosition() {
+    final label = _label;
+    if (label == null) return;
+    label.position.setValues(
+      width / 2 + _labelOffset.x,
+      height / 2 +
+          GameHudStyle.buttonLabelOpticalOffsetForHeight(height) +
+          _labelOffset.y,
+    );
   }
 
   void _updateLabelScale() {
@@ -240,6 +257,7 @@ class AssetButtonComponent extends PositionComponent
     Anchor? anchor,
     Vector2? hitAreaSize,
     bool enabled = true,
+    bool selected = false,
     String label = '',
     SpriteFontRenderer? labelRenderer,
     double? labelFontSize,
@@ -272,6 +290,7 @@ class AssetButtonComponent extends PositionComponent
       anchor: anchor,
       hitAreaSize: hitAreaSize,
       enabled: enabled,
+      selected: selected,
       label: label,
       labelRenderer: labelRenderer,
       labelFontSize: labelFontSize,

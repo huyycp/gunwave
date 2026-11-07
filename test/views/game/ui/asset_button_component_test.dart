@@ -45,6 +45,13 @@ void main() {
     expect(button.containsLocalPoint(Vector2(-6, 15)), isTrue);
     expect(button.containsLocalPoint(Vector2(42, 15)), isFalse);
     expect(button.visualState, GameButtonState.enabled);
+    button.selected = true;
+    expect(button.visualState, GameButtonState.hovered);
+    final labelY = label.position.y;
+    button.labelOffset = Vector2(0, 6);
+    expect(label.position.y, closeTo(labelY + 6, 0.001));
+    button.labelOffset = Vector2.zero();
+    button.selected = false;
     button.onHoverEnter();
     expect(button.visualState, GameButtonState.hovered);
     button.onHoverExit();
