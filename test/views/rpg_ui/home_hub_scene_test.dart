@@ -39,6 +39,10 @@ void main() {
       expect(labels, contains('100'));
       expect(labels, contains('25'));
       expect(hub.children.whereType<SpriteAnimationComponent>(), hasLength(1));
+      final initialPanels = hub.children
+          .whereType<AssetPanelComponent>()
+          .toList();
+      expect(initialPanels, hasLength(4));
 
       game.onGameResize(Vector2(640, 360));
       final actionButtons =
@@ -58,15 +62,23 @@ void main() {
         expect(button.position.y - button.height, greaterThanOrEqualTo(0));
       }
       final panels = hub.children.whereType<AssetPanelComponent>().toList();
-      expect(panels, hasLength(2));
-      expect(panels.every((panel) => panel.height <= 360 * 0.76), isTrue);
-      expect(panels.every((panel) => panel.height >= 360 * 0.72), isTrue);
+      expect(panels, hasLength(4));
+      final mainPanels = panels.take(2).toList();
+      final statPanels = panels.skip(2).toList();
+      expect(mainPanels.every((panel) => panel.height <= 360 * 0.76), isTrue);
+      expect(mainPanels.every((panel) => panel.height >= 360 * 0.72), isTrue);
+      for (final panel in statPanels) {
+        expect(panel.x, greaterThanOrEqualTo(0));
+        expect(panel.y, greaterThanOrEqualTo(0));
+        expect(panel.x + panel.width, lessThanOrEqualTo(640));
+        expect(panel.y + panel.height, lessThanOrEqualTo(360));
+      }
       expect(
-        panels.fold<double>(0, (sum, panel) => sum + panel.width),
+        mainPanels.fold<double>(0, (sum, panel) => sum + panel.width),
         greaterThan(640 * 0.84),
       );
       expect(
-        panels.fold<double>(0, (sum, panel) => sum + panel.width),
+        mainPanels.fold<double>(0, (sum, panel) => sum + panel.width),
         lessThan(640 * 0.96),
       );
       for (var index = 1; index < actionButtons.length; index++) {

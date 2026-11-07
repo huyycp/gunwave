@@ -177,6 +177,7 @@ abstract class RpgMenuScene extends PositionComponent
     GameButtonSize assetSize = GameButtonSize.medium,
     double? labelFontSize,
     bool enabled = true,
+    bool selected = false,
   }) async {
     final component = await AssetButtonComponent.load(
       game.images,
@@ -186,6 +187,7 @@ abstract class RpgMenuScene extends PositionComponent
       position: position,
       anchor: anchor,
       enabled: enabled,
+      selected: selected,
       label: text,
       labelRenderer: font,
       labelFontSize: labelFontSize,

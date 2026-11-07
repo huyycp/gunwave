@@ -17,6 +17,7 @@ void main() {
     () => testRpgMenuGame(
       initialPage: RpgMenuPage.campaignMap,
       snapshot: testRpgMenuSnapshot(
+        selectedStageId: 'stage_1',
         stages: [
           testCampaignStage(),
           testCampaignStage().copyWith(
@@ -35,8 +36,10 @@ void main() {
       expect(buttons, hasLength(3));
       expect(buttons[1].label, '1');
       expect(buttons[1].enabled, isTrue);
+      expect(buttons[1].selected, isTrue);
       expect(buttons[2].label, '2');
       expect(buttons[2].enabled, isFalse);
+      expect(buttons[2].selected, isFalse);
       final statusLabels = map.children
           .whereType<TextComponent<SpriteFontRenderer>>()
           .map((component) => component.text);

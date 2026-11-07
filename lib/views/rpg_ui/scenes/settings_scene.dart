@@ -74,6 +74,7 @@ class SettingsScene extends RpgMenuScene {
           snapshot.selectedPlayMode == mode ? '[x] $title' : title,
           () => actions.onSelectPlayMode(mode),
           buttonSize: Vector2(200, 56),
+          selected: snapshot.selectedPlayMode == mode,
         ),
     ];
   }

@@ -36,6 +36,7 @@ void main() {
       expect(buttons[2].label, 'English');
       expect(buttons[4].label, '[x] Joystick');
       expect(buttons[4].enabled, isTrue);
+      expect(buttons[4].selected, isTrue);
       expect(buttons[5].label, 'Keyboard');
       buttons[2].onTapDown(
         TapDownEvent(1, game, TapDownDetails(globalPosition: Offset.zero)),
@@ -81,8 +82,11 @@ void main() {
           .whereType<AssetButtonComponent>()
           .toList();
       expect(buttons[5].label, '[x] Keyboard');
+      expect(buttons[5].selected, isTrue);
       expect(buttons[4].label, 'Joystick');
+      expect(buttons[4].selected, isFalse);
       expect(buttons[6].label, 'Gesture');
+      expect(buttons[6].selected, isFalse);
     },
   );
 

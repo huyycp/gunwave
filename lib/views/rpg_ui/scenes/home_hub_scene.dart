@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/text.dart';
 import 'package:gunwave/data/constants/game/game_button.dart';
+import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/constants/game/game_menu_style.dart';
 import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
@@ -25,6 +26,8 @@ class HomeHubScene extends RpgMenuScene {
 
   late final AssetPanelComponent _heroPanel;
   late final AssetPanelComponent _campaignPanel;
+  late final AssetPanelComponent _goldPanel;
+  late final AssetPanelComponent _statusPointsPanel;
   late final TextComponent<SpriteFontRenderer> _title;
   late final TextComponent<SpriteFontRenderer> _heroName;
   late final TextComponent<SpriteFontRenderer> _stageName;
@@ -45,6 +48,8 @@ class HomeHubScene extends RpgMenuScene {
   Future<void> loadScene() async {
     _heroPanel = addPanel(Vector2.all(1));
     _campaignPanel = addPanel(Vector2.all(1));
+    _goldPanel = addPanel(Vector2.all(1));
+    _statusPointsPanel = addPanel(Vector2.all(1));
     _title = addText(
       labels.campaign,
       fontSize: AppTypography.headlineSmallSize,
@@ -177,16 +182,21 @@ class HomeHubScene extends RpgMenuScene {
       panelTop + heroPanelHeight * 0.73,
     );
     final headerY = bounds.top + 28 * scale;
-    final counterGap = 8 * scale;
+    final counterGap = GameHudStyle.gap * scale;
+    final chipPadding = GameHudStyle.panelPadding * scale;
+    final chipHeight =
+        (GameHudStyle.healthHeight + GameHudStyle.panelPadding * 2) * scale;
     final sectionGap = 24 * scale;
-    final statusWidth =
+    final statusContentWidth =
         _statusPointsLabel.width * _statusPointsLabel.scale.x +
         _statusPointsValue.width * _statusPointsValue.scale.x +
         counterGap;
-    final goldWidth =
+    final goldContentWidth =
         _goldLabel.width * _goldLabel.scale.x +
         _goldValue.width * _goldValue.scale.x +
         counterGap;
+    final statusWidth = statusContentWidth + chipPadding * 2;
+    final goldWidth = goldContentWidth + chipPadding * 2;
     final settingsWidth = 136 * scale;
     final settingsCenterX = bounds.right - 12 * scale - settingsWidth / 2;
     final counterLeft =
@@ -195,13 +205,24 @@ class HomeHubScene extends RpgMenuScene {
     final counterGroupWidth = statusWidth + sectionGap + goldWidth;
     final counterGroupLeft =
         (counterLeft + counterRight - counterGroupWidth) / 2;
+    _statusPointsPanel
+      ..size = Vector2(statusWidth, chipHeight)
+      ..position = Vector2(counterGroupLeft, headerY - chipHeight / 2);
+    _goldPanel
+      ..size = Vector2(goldWidth, chipHeight)
+      ..position = Vector2(
+        counterGroupLeft + statusWidth + sectionGap,
+        headerY - chipHeight / 2,
+      );
     _statusPointsLabel.position = Vector2(
       counterGroupLeft +
+          chipPadding +
           _statusPointsLabel.width * _statusPointsLabel.scale.x / 2,
       headerY,
     );
     _statusPointsValue.position = Vector2(
       counterGroupLeft +
+          chipPadding +
           _statusPointsLabel.width * _statusPointsLabel.scale.x +
           counterGap +
           _statusPointsValue.width * _statusPointsValue.scale.x / 2,
@@ -211,6 +232,7 @@ class HomeHubScene extends RpgMenuScene {
       counterGroupLeft +
           statusWidth +
           sectionGap +
+          chipPadding +
           _goldLabel.width * _goldLabel.scale.x / 2,
       headerY,
     );
@@ -218,6 +240,7 @@ class HomeHubScene extends RpgMenuScene {
       counterGroupLeft +
           statusWidth +
           sectionGap +
+          chipPadding +
           _goldLabel.width * _goldLabel.scale.x +
           counterGap +
           _goldValue.width * _goldValue.scale.x / 2,

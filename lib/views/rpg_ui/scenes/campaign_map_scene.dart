@@ -60,6 +60,7 @@ class CampaignMapScene extends RpgMenuScene {
         buttonSize: Vector2(92, 92),
         assetSize: GameButtonSize.large,
         enabled: snapshot.isStageUnlocked(stage),
+        selected: stage.id == snapshot.selectedStageId,
       );
       final title = addText(
         labels.stageNumber(stage.order),
