@@ -67,6 +67,12 @@ AGENTS.md
 # Local Codex task state.
 .codex/
 
+# Local assistant inputs, execution records, and generated UI previews.
+/.koern-inputs/
+/.koern-uploads/
+/.superpowers/
+/assets/screenshots/
+
 # Preserve an existing developer-local Supabase CLI cache without tracking it.
 supabase/.temp/
 

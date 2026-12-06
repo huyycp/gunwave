@@ -9,4 +9,12 @@ class RunnerTests: XCTestCase {
     // See https://developer.apple.com/documentation/xctest for more information about using XCTest.
   }
 
+  func testSimulatorInputProbe() {
+    let app = XCUIApplication(bundleIdentifier: "com.huyvowkm.gunwave")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    app.launch()
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+    sleep(3)
+  }
+
 }
