@@ -1,0 +1,174 @@
+{
+  "schema": "generate2dsprite.hibit_fx.v1",
+  "tool": {
+    "name": "hibit_fx",
+    "version": "0.6.0"
+  },
+  "route": "image",
+  "hibit": "forge.hibit.v1",
+  "artSource": "Codex built-in image_gen tool; made pixel art by Agent Sprite Forge hibit_fx v1",
+  "effect": {
+    "name": "hit_impact",
+    "frames": 4,
+    "frameSize": [
+      50,
+      44
+    ],
+    "frameMs": 30.0,
+    "loop": false,
+    "anchor": [
+      25.0,
+      22.0
+    ],
+    "anchorAt": "center"
+  },
+  "scale": {
+    "targetPx": 48.0,
+    "axis": "w",
+    "crop": [
+      127,
+      134,
+      394,
+      368
+    ],
+    "scale": 0.1797752808988764,
+    "reduction": 5.5625,
+    "size": [
+      50,
+      44
+    ]
+  },
+  "palette": {
+    "colors": [
+      "#1a1b24",
+      "#4d4235",
+      "#8f7346",
+      "#d7963d",
+      "#f4cd5b",
+      "#fbf8e8"
+    ],
+    "given": false,
+    "coverage": 0.4
+  },
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true
+  },
+  "warnings": [],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_fx v1 (forge_hibit): union crop of every frame (alpha >= 128) and one scale; every source pixel indexed to its nearest palette colour (luminance-weighted RGB) and every output pixel the colour covering most of its cell (forge_hibit.mode_downsample, a majority vote, never a blend); forge_hibit.clean_isolated with islands kept (sparkles); binary alpha; 1 px transparent border",
+    "notProven": [
+      "That the effect reads at the game's scale and timing (look at preview.gif, then in the game).",
+      "That the frames were registered with one scale and one offset (process --scale-strategy registered); frames centred one by one jump around.",
+      "Smoothness: an image-generated 2x2 sheet has 4 frames; pixelfx effects have 16-90."
+    ],
+    "checks": [
+      {
+        "id": "frames",
+        "status": "pass",
+        "value": 4,
+        "threshold": null
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": [
+          0,
+          255
+        ],
+        "threshold": [
+          0,
+          255
+        ]
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": []
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 5.562,
+        "threshold": 3.0,
+        "note": "source px per output px; the majority vote wants about 4x or more"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../pixelizer-frames/sheet-1.png",
+        "sha256": "4f4296c54a376fa11452c8e80e63f4e7f7fd508712dd5e50559d1ff46324e300",
+        "bytes": 15598
+      },
+      {
+        "path": "../pixelizer-frames/sheet-2.png",
+        "sha256": "b95e2f5ce5b380f1f120dd1c72b2209e47f298ca5bf32b044e6d8d5a71323d44",
+        "bytes": 47157
+      },
+      {
+        "path": "../pixelizer-frames/sheet-3.png",
+        "sha256": "0cec50d57d8c3635a9a967ef472f6be94bfef902e1a3386dad87a1a2f5f6bcbc",
+        "bytes": 70696
+      },
+      {
+        "path": "../pixelizer-frames/sheet-4.png",
+        "sha256": "50ea9713cac57c1a92a51f31f981fa6dc6b4ecc1ed85bc17773d217ae8896ef2",
+        "bytes": 19989
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/hit_impact_000.png",
+        "sha256": "7e20684315feae94546d43daf81747035c9da42672b9b04d45e629b232f2e1c1",
+        "bytes": 290
+      },
+      {
+        "path": "frames/hit_impact_001.png",
+        "sha256": "fb87dc63ba7c2a62bb1a1fbf5aa018d2fb7ce1f93ccce646feb226b68ffa20e1",
+        "bytes": 554
+      },
+      {
+        "path": "frames/hit_impact_002.png",
+        "sha256": "971e23b12dff5868568e1ae9d92b5976da900c10a34aa7cb2a32103e4114d70c",
+        "bytes": 750
+      },
+      {
+        "path": "frames/hit_impact_003.png",
+        "sha256": "fe848fed4a6cd5f5728eb162bfbc483a223d2b545f57bd737006b51afef1b009",
+        "bytes": 332
+      },
+      {
+        "path": "sheet.png",
+        "sha256": "bd7e41eeea2d81173e1697e42c7f9511ae00436b4de3ec22d87c1cf696084fce",
+        "bytes": 1360
+      },
+      {
+        "path": "sheet.json",
+        "sha256": "7ba5cde37518fd4b90e731646eb06f1d0ea9513bb1e69886a80a2aefc781e0bb",
+        "bytes": 1901
+      },
+      {
+        "path": "preview.gif",
+        "sha256": "a98051c07be635808c7bd61e434a85ca313e78057c4fbedaba93c881467e7e90",
+        "bytes": 4755
+      },
+      {
+        "path": "palette.json",
+        "sha256": "993e81c32ecefce884e223eba97a862d28b552a9fd666db5162bedbcb6b12030",
+        "bytes": 399
+      }
+    ],
+    "tool": {
+      "name": "hibit_fx",
+      "version": "0.6.0"
+    }
+  }
+}

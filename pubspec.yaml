@@ -26,11 +26,12 @@ dependencies:
   flame_tiled: ^2.0.3
   freezed_annotation: ^3.0.0
   json_annotation: ^4.12.0
+  flame_audio: ^2.12.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flame_test: 2.2.2
+  flame_test: ^2.3.1
   flutter_lints: ^2.0.0
   build_runner:
   drift_dev: ^2.35.2
@@ -43,11 +44,13 @@ flutter:
   generate: true
   
   assets:
+    - assets/audio/
     - assets/tiles/
     - assets/data/campaign/
     - assets/data/catalog/
     - assets/images/
     - assets/images/hub/joystick/
+    - assets/images/ui/tiny_swords/
     - assets/images/ui/bars/
     - assets/images/ui/banners/
     - assets/images/ui/buttons/
@@ -63,6 +66,7 @@ flutter:
     - assets/images/buildings/wood_tower/
     - assets/images/effects/explosion/
     - assets/images/effects/fire/
+    - assets/images/effects/combat_impact.png
     - assets/images/resources/
     - assets/images/resources/dynamite/
     - assets/images/resources/gold_bag/

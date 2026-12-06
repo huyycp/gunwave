@@ -1,6 +1,8 @@
+import 'dart:ui' show FilterQuality;
+
 import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
-import 'package:gunwave/data/constants/game/game_ui.dart';
+import 'package:gunwave/views/game/ui/tiny_swords_sprites.dart';
 
 /// Fixed source-image borders used by Flame's nine-slice renderer.
 class NineSliceBorders {
@@ -11,8 +13,17 @@ class NineSliceBorders {
     this.bottom = 64,
   });
 
-  // Tiny Swords' 192px carved panel uses a 64px corner grid.
-  static const carvedPanel = NineSliceBorders();
+  // Assembled Free Pack paper/buttons use a contiguous 64px corner grid.
+  static const paperPanel = NineSliceBorders();
+  // Retained for callers of the previous panel component API.
+  static const carvedPanel = paperPanel;
+  // The Free Pack wood/banner sheets assemble to 320px with 128px corners.
+  static const framedPanel = NineSliceBorders(
+    left: 128,
+    top: 128,
+    right: 128,
+    bottom: 128,
+  );
   // The 64px square and 192x64 slide buttons use their own corner geometry.
   static const smallButton = NineSliceBorders(
     left: 16,
@@ -32,6 +43,12 @@ class NineSliceBorders {
     right: 48,
     bottom: 48,
   );
+  static const ribbonButton = NineSliceBorders(
+    left: 32,
+    top: 12,
+    right: 32,
+    bottom: 12,
+  );
 
   final double left;
   final double top;
@@ -39,12 +56,12 @@ class NineSliceBorders {
   final double bottom;
 }
 
-/// A resizable panel backed by the Tiny Swords carved panel sprite.
+/// A resizable Tiny Swords paper, wood, or banner surface.
 class AssetPanelComponent extends NineTileBoxComponent with HasVisibility {
   AssetPanelComponent({
     required Sprite sprite,
     required Vector2 size,
-    NineSliceBorders borders = NineSliceBorders.carvedPanel,
+    NineSliceBorders borders = NineSliceBorders.paperPanel,
     super.position,
     super.anchor,
     super.priority,
@@ -57,7 +74,9 @@ class AssetPanelComponent extends NineTileBoxComponent with HasVisibility {
            rightWidth: borders.right,
            bottomHeight: borders.bottom,
          ),
-       );
+       ) {
+    paint.filterQuality = FilterQuality.none;
+  }
 
   /// Loads the shared panel art through Flame's image cache.
   static Future<AssetPanelComponent> load(
@@ -65,22 +84,18 @@ class AssetPanelComponent extends NineTileBoxComponent with HasVisibility {
     required Vector2 size,
     Vector2? position,
     Anchor? anchor,
-    NineSliceBorders borders = NineSliceBorders.carvedPanel,
+    NineSliceBorders borders = NineSliceBorders.paperPanel,
   }) async {
-    final assetPath = GameUiAssets.panel.path;
-    final image = await images.load(_cachePath(images, assetPath));
+    final sprite = await TinySwordsSprites.panel(
+      images,
+      TinySwordsSprites.paper,
+    );
     return AssetPanelComponent(
-      sprite: Sprite(image),
+      sprite: sprite,
       size: size,
       position: position,
       anchor: anchor,
       borders: borders,
     );
   }
-}
-
-String _cachePath(Images images, String assetPath) {
-  return assetPath.startsWith(images.prefix)
-      ? assetPath.substring(images.prefix.length)
-      : assetPath;
 }

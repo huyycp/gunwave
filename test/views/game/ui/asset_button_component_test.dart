@@ -87,6 +87,8 @@ void main() {
 
     button.enabled = false;
     expect(button.visualState, GameButtonState.disabled);
+    button.selected = true;
+    expect(button.visualState, GameButtonState.disabled);
     button.onTapDown(
       TapDownEvent(2, game, TapDownDetails(globalPosition: Offset.zero)),
     );
@@ -101,6 +103,8 @@ void main() {
       ),
     );
     expect(activations, 1);
+    button.selected = false;
+    expect(button.visualState, GameButtonState.disabled);
   });
 
   testWithFlameGame('button label role follows its visible button height', (
@@ -133,8 +137,8 @@ void main() {
     await game.ensureAdd(prominent);
 
     expect(compact.labelFontSize, 16);
-    expect(standard.labelFontSize, 22);
-    expect(prominent.labelFontSize, 24);
+    expect(standard.labelFontSize, 18);
+    expect(prominent.labelFontSize, 20);
 
     final prominentLabel = prominent.children
         .whereType<TextComponent<SpriteFontRenderer>>()
@@ -147,14 +151,50 @@ void main() {
     );
 
     standard.size = Vector2(180, 64);
-    expect(standard.labelFontSize, 22);
+    expect(standard.labelFontSize, 20);
     standard.responsiveTextScale = 0.85;
     final standardLabel = standard.children
         .whereType<TextComponent<SpriteFontRenderer>>()
         .single;
     expect(
       standardLabel.scale.x,
-      closeTo(AppTypography.titleLargeSize * 0.85 / 14, 0.001),
+      closeTo(
+        GameHudStyle.prominentButtonLabelSize *
+            0.85 /
+            AppTypography.bitmapFontBaseSize,
+        0.001,
+      ),
+    );
+  });
+
+  testWithFlameGame('long labels fit both axes after in-place resize', (
+    game,
+  ) async {
+    final font = await UiBitmapFont.load(game.images);
+    final button = await AssetButtonComponent.load(
+      game.images,
+      buttonSize: GameButtonSize.medium,
+      size: Vector2(180, 56),
+      label: 'Continue campaign',
+      labelRenderer: font,
+    );
+    await game.ensureAdd(button);
+    final label = button.children
+        .whereType<TextComponent<SpriteFontRenderer>>()
+        .single;
+    button.size.setValues(88, 30);
+    expect(label.width * label.scale.x, lessThanOrEqualTo(button.width));
+    expect(label.height * label.scale.y, lessThanOrEqualTo(button.height));
+    expect(label.position.x, button.width / 2);
+    button.label = 'Vietnamese controls';
+    expect(label.width * label.scale.x, lessThanOrEqualTo(button.width));
+    button.size.setValues(260, 72);
+    expect(button.labelFontSize, GameHudStyle.prominentButtonLabelSize);
+    expect(
+      label.width * label.scale.x,
+      lessThanOrEqualTo(
+        button.width - GameHudStyle.buttonLabelHorizontalInset * 2,
+      ),
     );
   });
 }

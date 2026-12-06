@@ -35,6 +35,7 @@ class _GameButtonState extends State<GameButton> {
       case GameButtonSize.medium:
         return const Size(192, 64);
       case GameButtonSize.large:
+      case GameButtonSize.largeBoss:
         return const Size(192, 192);
     }
   }
@@ -51,6 +52,7 @@ class _GameButtonState extends State<GameButton> {
         basePadding = const EdgeInsets.only(left: 8, right: 8, bottom: 12);
         break;
       case GameButtonSize.large:
+      case GameButtonSize.largeBoss:
         basePadding = const EdgeInsets.only(left: 16, right: 8, bottom: 24);
         break;
     }
@@ -69,6 +71,15 @@ class _GameButtonState extends State<GameButton> {
   }
 
   String _getButtonImage() {
+    if (widget.size == GameButtonSize.largeBoss) {
+      final assets = GameButtonAssets.forSize(widget.size);
+      return switch (state) {
+        GameButtonState.enabled => assets.normal.path,
+        GameButtonState.hovered => assets.hovered.path,
+        GameButtonState.pressed => assets.pressed.path,
+        GameButtonState.disabled => assets.disabled.path,
+      };
+    }
     return getGameButtonPath(state, widget.size);
   }
 
@@ -114,12 +125,12 @@ class _GameButtonState extends State<GameButton> {
                     fontSize: switch (widget.size) {
                       GameButtonSize.small => AppTypography.labelLargeSize,
                       GameButtonSize.medium => AppTypography.titleMediumSize,
-                      GameButtonSize.large => AppTypography.titleLargeSize,
+                      GameButtonSize.large || GameButtonSize.largeBoss => AppTypography.titleLargeSize,
                     },
                     height: switch (widget.size) {
                       GameButtonSize.small => AppTypography.labelLargeLineHeight,
                       GameButtonSize.medium => AppTypography.titleMediumLineHeight,
-                      GameButtonSize.large => AppTypography.titleLargeLineHeight,
+                      GameButtonSize.large || GameButtonSize.largeBoss => AppTypography.titleLargeLineHeight,
                     },
                     fontWeight: FontWeight.bold,
                   ),

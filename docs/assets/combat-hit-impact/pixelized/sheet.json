@@ -1,0 +1,115 @@
+{
+  "frames": [
+    {
+      "filename": "hit_impact 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 44
+      },
+      "duration": 30
+    },
+    {
+      "filename": "hit_impact 1",
+      "frame": {
+        "x": 50,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 44
+      },
+      "duration": 30
+    },
+    {
+      "filename": "hit_impact 2",
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 44
+      },
+      "duration": 30
+    },
+    {
+      "filename": "hit_impact 3",
+      "frame": {
+        "x": 150,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 44
+      },
+      "duration": 30
+    }
+  ],
+  "meta": {
+    "app": "agent-sprite-forge hibit_fx",
+    "image": "sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 200,
+      "h": 44
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "hit_impact",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "anchor": [
+      25.0,
+      22.0
+    ],
+    "loop": false
+  }
+}

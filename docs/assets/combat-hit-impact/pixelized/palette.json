@@ -1,0 +1,26 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#1a1b24"
+    },
+    {
+      "hex": "#4d4235"
+    },
+    {
+      "hex": "#8f7346"
+    },
+    {
+      "hex": "#d7963d"
+    },
+    {
+      "hex": "#f4cd5b"
+    },
+    {
+      "hex": "#fbf8e8"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_fx: k-means++ on luminance-weighted RGB, 6 colours"
+}

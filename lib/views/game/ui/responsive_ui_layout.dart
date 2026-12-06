@@ -25,9 +25,9 @@ class ResponsiveUiLayout {
   static const compactViewportHeight = 400.0;
   static const wideViewportWidth = 1440.0;
   static const wideAspectRatio = 1.5;
-  static const compactScale = 0.85;
+  static const compactScale = 0.9;
   static const baselineScale = 1.0;
-  static const wideScale = 1.1;
+  static const wideScale = 1.5;
   static const minimumScale = 0.7;
   static const compactReferenceHeight = 360.0;
   static const baselineReferenceHeight = 720.0;

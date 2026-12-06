@@ -59,7 +59,7 @@ FONT = {
     "m": ("00000", "00000", "11010", "10101", "10101", "10101", "10101"),
     "n": ("00000", "00000", "10110", "11001", "10001", "10001", "10001"),
     "o": ("00000", "00000", "01110", "10001", "10001", "10001", "01110"),
-    "p": ("00000", "10110", "11001", "10001", "11001", "10110", "10000"),
+    "p": ("00000", "00000", "11110", "10001", "11110", "10000", "10000"),
     "q": ("00000", "01101", "10011", "10001", "10011", "01101", "00001"),
     "r": ("00000", "00000", "10110", "11001", "10000", "10000", "10000"),
     "s": ("00000", "00000", "01111", "10000", "01110", "00001", "11110"),
@@ -229,6 +229,10 @@ def main():
         for value in data.values():
             if isinstance(value, str):
                 required.update(value)
+    # Runtime hero/ability names may contain Vietnamese characters that are
+    # absent from the current localized menus. Keep the complete alphabet.
+    required.update(chr(code) for code in range(0x1EA0, 0x1EFA))
+    required.update("ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư")
     required.update(chr(code) for code in range(32, 127))
     required.add("?")
 
@@ -249,6 +253,15 @@ def main():
         y = row * CELL_HEIGHT
         positions[key] = (x, y)
         draw_glyph(pixels, x, y, key)
+        # Match the bundled atlas's horizontal one-pixel bold stroke. Work
+        # within each cell so accents and neighboring glyphs stay separate.
+        for glyph_y in range(y, y + CELL_HEIGHT):
+            original = pixels[glyph_y][x:x + CELL_WIDTH]
+            for glyph_x, pixel in enumerate(original):
+                if pixel[3]:
+                    for neighbor in (glyph_x - 1, glyph_x + 1):
+                        if 0 <= neighbor < CELL_WIDTH:
+                            pixels[glyph_y][x + neighbor] = pixel
 
     glyphs = []
     for char in sorted(required, key=ord):

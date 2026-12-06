@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: four-frame combat impact effect sprite sheet for Gunwave, a pixel-art Flame game.
+Input images: Image 1 is a style reference for Gunwave's chunky dark outline and cream/gold highlights; Image 2 is a palette and effect-style reference. Create a new effect only. Do not copy either image or include a character.
+Primary request: a single hit-impact burst shown in four sequential animation phases, arranged in an exact 2-column by 2-row sheet, read left-to-right then top-to-bottom. Phase 1: tiny white contact flash with a gold center. Phase 2: short angular amber rays appear. Phase 3: strongest readable burst, a compact star-shaped core with a few short gold/orange fragments. Phase 4: the burst breaks into a few small fading fragments.
+Style: hand-placed, hard-edged pixel-game VFX shapes, limited cream, pale yellow, gold, orange, and dark warm-outline palette; chunky clusters and crisp corners, matching the supplied game's visual weight. No soft glow, gradients, anti-aliasing, or noise.
+Composition: square 1024x1024 transparent PNG; four equal 512x512 cells, no gaps or dividers. Keep each burst within the middle 70% of its cell and aligned to the same center point. Make the outward direction read clearly toward the right side so the game can rotate the effect toward the incoming hit.
+Constraints: exactly four frames, no text, no labels, no background, no ground, no extra objects, no cropped fragments, no duplicate phases.

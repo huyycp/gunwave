@@ -72,7 +72,11 @@ class GameBanners {
 
 /// Shared image and metadata paths used by the Flame RPG interface.
 abstract final class GameUiAssets {
-  static final panel = Assets.images.ui.banners.carvedSquare;
+  static const homeIslandNavigation =
+      'assets/data/campaign/home_island_navigation.json';
+  static const tinySwordsRoot = 'assets/images/ui/tiny_swords/';
+  static const paperPanelPath = '${tinySwordsRoot}regular_paper.png';
+  static const panel = AssetGenImage(paperPanelPath);
   static final font = Assets.images.ui.fonts.uiFont;
   static final fontMetadataPath = Assets.images.ui.fonts.uiFontGlyphs;
   static final smallBarBase = Assets.images.ui.bars.smallBarBase;

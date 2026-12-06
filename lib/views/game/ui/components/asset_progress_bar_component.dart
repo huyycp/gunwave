@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
+import 'package:gunwave/data/constants/game/game_hud_style.dart';
 
 /// A responsive progress bar that keeps its end caps at their source ratio.
 class AssetProgressBarComponent extends PositionComponent with HasVisibility {
@@ -12,6 +13,7 @@ class AssetProgressBarComponent extends PositionComponent with HasVisibility {
     required Vector2 size,
     double value = 1,
     Color? fillTint,
+    this.showDamageTrail = false,
     super.position,
     super.anchor,
     super.priority,
@@ -29,6 +31,7 @@ class AssetProgressBarComponent extends PositionComponent with HasVisibility {
        ),
        _fill = _prepareFill(fillSprite, fillTint),
        _value = normalizedValue(value),
+       _trail = normalizedValue(value),
        super(size: size);
 
   final double _sourceCapWidth;
@@ -37,10 +40,37 @@ class AssetProgressBarComponent extends PositionComponent with HasVisibility {
   final Sprite _frameRight;
   final Sprite _fill;
   double _value;
+  final bool showDamageTrail;
+  double _trail;
+  double _hold = 0;
+  static const trailHold = .150;
+  static const trailCatchup = .200;
+  final _trailPaint = Paint()..color = GameHudStyle.damageDealt;
+  double get trailValue => _trail;
 
   double get value => _value;
 
-  set value(double value) => _value = normalizedValue(value);
+  set value(double value) {
+    final next = normalizedValue(value);
+    if (next < _value) {
+      _trail = math.max(_trail, _value);
+      _hold = trailHold;
+    }
+    if (next > _value) {
+      _trail = next;
+      _hold = 0;
+    }
+    _value = next;
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (!dt.isFinite || dt <= 0) return;
+    final elapsed = math.max(0.0, dt - _hold);
+    _hold = math.max(0, _hold - dt);
+    if (elapsed > 0) _trail = math.max(_value, _trail - elapsed / trailCatchup);
+  }
 
   static double normalizedValue(double value) {
     if (!value.isFinite) return 0;
@@ -71,6 +101,17 @@ class AssetProgressBarComponent extends PositionComponent with HasVisibility {
       );
     }
 
+    if (showDamageTrail && _trail > _value && centerWidth > 0) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          capWidth + centerWidth * _value,
+          height * GameHudStyle.trailChipTopRatio,
+          centerWidth * (_trail - _value),
+          height * GameHudStyle.trailChipHeightRatio,
+        ),
+        _trailPaint,
+      );
+    }
     if (_value == 0 || centerWidth == 0) return;
     final fillHeight = math.min(height, height * _fill.srcSize.y / frameHeight);
     final fillWidth = centerWidth * _value;

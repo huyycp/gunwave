@@ -6,8 +6,11 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/text.dart';
 import 'package:gunwave/data/constants/game/game_button.dart';
+import 'package:gunwave/data/constants/game/game_color.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/theme/app_typography.dart';
+import 'package:gunwave/views/game/ui/tiny_swords_sprites.dart';
+import 'package:gunwave/views/game/ui/bitmap_font.dart';
 
 import 'asset_panel_component.dart';
 
@@ -26,14 +29,15 @@ class AssetButtonComponent extends PositionComponent
     this.labelRenderer,
     double? labelFontSize,
     this.selected = false,
+    this.selectionSprite,
     this.onPressed,
+    this.onDisabledPressed,
     NineSliceBorders borders = NineSliceBorders.squareButton,
     super.position,
     super.anchor,
     super.priority,
     super.key,
-  }) : _baseLabelFontSize = _labelSizeForHeight(size.y),
-       _normal = _nineSlice(normalSprite, borders),
+  }) : _normal = _nineSlice(normalSprite, borders),
        _hovered = _nineSlice(hoveredSprite ?? normalSprite, borders),
        _pressed = _nineSlice(pressedSprite, borders),
        _disabled = disabledSprite == null
@@ -46,29 +50,37 @@ class AssetButtonComponent extends PositionComponent
            : GameButtonState.disabled,
        super(size: size) {
     _setLabel(label);
+    this.size.addListener(_layoutLabel);
   }
 
+  final Sprite? selectionSprite;
   final NineTileBox _normal;
   final NineTileBox _hovered;
   final NineTileBox _pressed;
   final NineTileBox? _disabled;
   final Vector2 _hitAreaSize;
-  final double _baseLabelFontSize;
   final double? _labelFontSizeOverride;
   final SpriteFontRenderer? labelRenderer;
   final void Function()? onPressed;
+  final void Function()? onDisabledPressed;
   double _responsiveTextScale = 1;
 
   GameButtonState _buttonState;
   bool _isPressed = false;
+  bool _isDisabledPressed = false;
   bool _isHovered = false;
+  final Paint _renderPaint = Paint()..filterQuality = FilterQuality.none;
+  final Paint _cursorPaint = Paint()..filterQuality = FilterQuality.none;
   bool selected;
+  bool focused = false;
   TextComponent<SpriteFontRenderer>? _label;
+  String _labelText = '';
   final Vector2 _labelOffset = Vector2.zero();
 
   bool get enabled => _buttonState != GameButtonState.disabled;
 
-  double get labelFontSize => _labelFontSizeOverride ?? _baseLabelFontSize;
+  double get labelFontSize =>
+      _labelFontSizeOverride ?? _labelSizeForHeight(height);
 
   set enabled(bool value) {
     _buttonState = value ? GameButtonState.enabled : GameButtonState.disabled;
@@ -78,7 +90,7 @@ class AssetButtonComponent extends PositionComponent
     }
   }
 
-  String get label => _label?.text ?? '';
+  String get label => _labelText;
 
   set label(String value) => _setLabel(value);
 
@@ -98,27 +110,20 @@ class AssetButtonComponent extends PositionComponent
 
   /// Returns the drawn sprite state; the caller may resize [size] freely.
   GameButtonState get visualState {
-    if (_buttonState == GameButtonState.disabled) {
-      return GameButtonState.disabled;
-    }
+    if (!enabled) return GameButtonState.disabled;
     if (_isPressed) return GameButtonState.pressed;
-    return _isHovered || selected
-        ? GameButtonState.hovered
-        : GameButtonState.enabled;
+    if (_isHovered || selected || focused) return GameButtonState.hovered;
+    return GameButtonState.enabled;
   }
 
-  @override
-  set size(Vector2 value) {
-    super.size = value;
-    final label = _label;
-    if (label != null) {
-      _updateLabelPosition();
-      _updateLabelScale();
-    }
+  void _layoutLabel() {
+    _updateLabelPosition();
+    _updateLabelScale();
   }
 
   @override
   bool containsLocalPoint(Vector2 point) {
+    if (!isVisible) return false;
     final hitWidth = math.max(width, _hitAreaSize.x);
     final hitHeight = math.max(height, _hitAreaSize.y);
     return Rect.fromLTWH(
@@ -137,24 +142,73 @@ class AssetButtonComponent extends PositionComponent
       GameButtonState.pressed => _pressed,
       GameButtonState.disabled => _disabled ?? _normal,
     };
-    nineTileBox.drawRect(canvas, size.toRect());
+    _renderPaint.colorFilter = !enabled
+        // The new pack has no disabled sprites; tint the real regular state.
+        ? const ColorFilter.mode(GameColors.uiDisabled, BlendMode.modulate)
+        : null;
+    nineTileBox.drawRect(canvas, size.toRect(), _renderPaint);
+    final cursor = selectionSprite;
+    if (((enabled && (_isHovered || focused)) || selected) && cursor != null) {
+      // Cursor_04 contains four 32px corner brackets on a 128px canvas.
+      const sourceCorner = 32.0;
+      const sourceFar = 96.0;
+      final edge = math.min(16.0, math.min(width, height) / 2);
+      for (var row = 0; row < 2; row++) {
+        for (var column = 0; column < 2; column++) {
+          canvas.drawImageRect(
+            cursor.image,
+            Rect.fromLTWH(
+              column * sourceFar,
+              row * sourceFar,
+              sourceCorner,
+              sourceCorner,
+            ),
+            Rect.fromLTWH(
+              column == 0 ? 0 : width - edge,
+              row == 0 ? 0 : height - edge,
+              edge,
+              edge,
+            ),
+            _cursorPaint,
+          );
+        }
+      }
+    }
+  }
+
+  /// Cancels a pending activation when a parent starts scrolling.
+  void cancelPress() {
+    _isPressed = false;
+    _isDisabledPressed = false;
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if (enabled) _isPressed = true;
+    if (!isVisible) return;
+    if (enabled) {
+      _isPressed = true;
+    } else if (onDisabledPressed != null) {
+      _isDisabledPressed = true;
+    }
   }
 
   @override
   void onTapUp(TapUpEvent event) {
-    final shouldActivate = enabled && _isPressed;
+    final shouldActivate = enabled && isVisible && _isPressed;
+    final shouldNotifyDisabled = !enabled && isVisible && _isDisabledPressed;
     _isPressed = false;
-    if (shouldActivate) onPressed?.call();
+    _isDisabledPressed = false;
+    if (shouldActivate) {
+      onPressed?.call();
+    } else if (shouldNotifyDisabled) {
+      onDisabledPressed?.call();
+    }
   }
 
   @override
   void onTapCancel(TapCancelEvent event) {
     _isPressed = false;
+    _isDisabledPressed = false;
   }
 
   @override
@@ -168,6 +222,7 @@ class AssetButtonComponent extends PositionComponent
   }
 
   void _setLabel(String value) {
+    _labelText = value;
     final currentLabel = _label;
     if (currentLabel != null) {
       currentLabel.text = value;
@@ -211,27 +266,53 @@ class AssetButtonComponent extends PositionComponent
       responsiveScale: _responsiveTextScale,
       minimumFontSize: GameHudStyle.minimumButtonLabelSize,
     );
+    final insetX = math.min(
+      GameHudStyle.buttonLabelHorizontalInset,
+      width * GameHudStyle.buttonLabelInsetRatio,
+    );
+    final insetY = math.min(
+      GameHudStyle.buttonLabelVerticalInset,
+      height * GameHudStyle.buttonLabelInsetRatio,
+    );
+    final availableWidth = math.max(0.0, width - insetX * 2);
+    // Account for the optical offset and shadow inside the button face.
+    final availableHeight = math.max(
+      0.0,
+      height -
+          insetY * 2 -
+          GameHudStyle.buttonLabelOpticalOffsetForHeight(height).abs() * 2,
+    );
+    label.text = _labelText;
+    final renderer = labelRenderer;
     const minimumScale =
         GameHudStyle.minimumButtonLabelSize / AppTypography.bitmapFontBaseSize;
-    final availableWidth = math.max(
-      0,
-      width - GameHudStyle.buttonLabelHorizontalInset * 2,
-    );
-    final fittedScale = label.width == 0
+    if (renderer is UiBitmapFontRenderer &&
+        label.width * minimumScale > availableWidth) {
+      label.text = renderer.wrap(_labelText, availableWidth / minimumScale);
+    }
+    final widthFit = label.width == 0
         ? preferredScale
         : availableWidth / label.width;
-    final scale = math.max(minimumScale, math.min(preferredScale, fittedScale));
+    final heightFit = label.height == 0
+        ? preferredScale
+        : availableHeight / label.height;
+    // Fitting wins over the preferred minimum: narrow localized labels must
+    // never spill onto the frame.
+    final scale = math.max(
+      0.0,
+      math.min(preferredScale, math.min(widthFit, heightFit)),
+    );
     label.scale.setValues(scale, scale);
   }
 
   static double _labelSizeForHeight(double height) {
     if (height <= GameHudStyle.compactButtonLabelMaxHeight) {
-      return AppTypography.titleMediumSize;
+      return GameHudStyle.compactButtonLabelSize;
     }
     if (height >= GameHudStyle.prominentButtonLabelMinHeight) {
-      return AppTypography.headlineSmallSize;
+      return GameHudStyle.prominentButtonLabelSize;
     }
-    return AppTypography.titleLargeSize;
+    return GameHudStyle.standardButtonLabelSize;
   }
 
   static NineTileBox _nineSlice(Sprite sprite, NineSliceBorders borders) =>
@@ -264,27 +345,30 @@ class AssetButtonComponent extends PositionComponent
     double responsiveTextScale = 1,
     NineSliceBorders? borders,
     void Function()? onPressed,
+    void Function()? onDisabledPressed,
   }) async {
-    final assets = GameButtonAssets.forSize(buttonSize);
-    final paths = [
-      assets.normal.path,
-      assets.hovered.path,
-      assets.pressed.path,
-      assets.disabled.path,
-    ];
-    final sprites = await Future.wait(
-      paths.map((path) async {
-        final key = path.startsWith(images.prefix)
-            ? path.substring(images.prefix.length)
-            : path;
-        return Sprite(await images.load(key));
-      }),
+    final red = buttonSize == GameButtonSize.largeBoss;
+    final normal = await TinySwordsSprites.button(
+      images,
+      red: red,
+      pressed: false,
     );
+    final pressed = await TinySwordsSprites.button(
+      images,
+      red: red,
+      pressed: true,
+    );
+    const cursorPath = TinySwordsSprites.selection;
+    final cursorKey = cursorPath.startsWith(images.prefix)
+        ? cursorPath.substring(images.prefix.length)
+        : cursorPath;
+    final cursor = Sprite(await images.load(cursorKey));
     final component = AssetButtonComponent(
-      normalSprite: sprites[0],
-      hoveredSprite: sprites[1],
-      pressedSprite: sprites[2],
-      disabledSprite: sprites[3],
+      normalSprite: normal,
+      hoveredSprite: normal,
+      pressedSprite: pressed,
+      disabledSprite: normal,
+      selectionSprite: cursor,
       size: size,
       position: position,
       anchor: anchor,
@@ -292,18 +376,18 @@ class AssetButtonComponent extends PositionComponent
       enabled: enabled,
       selected: selected,
       label: label,
-      labelRenderer: labelRenderer,
+      labelRenderer: labelRenderer is UiBitmapFontRenderer
+          ? labelRenderer.withColor(
+              GameColors.buttonInk,
+              shadow: GameColors.buttonInkShadow,
+            )
+          : labelRenderer,
       labelFontSize: labelFontSize,
-      borders: borders ?? _bordersFor(buttonSize),
+      borders: borders ?? NineSliceBorders.paperPanel,
       onPressed: onPressed,
+      onDisabledPressed: onDisabledPressed,
     );
     component.responsiveTextScale = responsiveTextScale;
     return component;
   }
-
-  static NineSliceBorders _bordersFor(GameButtonSize size) => switch (size) {
-    GameButtonSize.small => NineSliceBorders.smallButton,
-    GameButtonSize.medium => NineSliceBorders.slideButton,
-    GameButtonSize.large => NineSliceBorders.squareButton,
-  };
 }
