@@ -7,19 +7,19 @@ import 'package:flame/game.dart';
 import 'package:flame/text.dart';
 import 'package:flutter/foundation.dart' show ValueChanged, VoidCallback;
 import 'package:flutter/painting.dart' show EdgeInsets;
-import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/data/constants/game/game_button.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/constants/game/game_map.dart';
 import 'package:gunwave/data/constants/game/game_menu_style.dart';
 import 'package:gunwave/data/constants/game/game_monster.dart';
-import 'package:gunwave/data/constants/game/game_ui.dart';
 import 'package:gunwave/data/models/character_model.dart';
 import 'package:gunwave/data/models/monster_model.dart';
+import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/views/game/ui/bitmap_font.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/game/ui/responsive_ui_layout.dart';
+import 'package:gunwave/views/game/ui/tiny_swords_sprites.dart';
 import 'package:gunwave/views/rpg_ui/rpg_menu_models.dart';
 
 /// Shared sprite, bitmap-text, panel, and responsive layout helpers for menus.
@@ -34,7 +34,13 @@ abstract class RpgMenuScene extends PositionComponent
     super.priority,
   });
 
-  final RpgMenuSnapshot snapshot;
+  RpgMenuSnapshot snapshot;
+
+  /// Applies data without unmounting loaded art or resetting interaction state.
+  void applySnapshot(RpgMenuSnapshot value) {
+    snapshot = value;
+  }
+
   final RpgMenuLabels labels;
   final RpgMenuActions actions;
   final EdgeInsets safeAreaInsets;
@@ -42,10 +48,15 @@ abstract class RpgMenuScene extends PositionComponent
 
   late final UiBitmapFontRenderer font;
   late final UiBitmapFontRenderer lightFont;
+  late final UiBitmapFontRenderer headingFont;
+  late final UiBitmapFontRenderer accentFont;
+  late final UiBitmapFontRenderer mutedFont;
   late final RectangleComponent backdrop;
   late final SpriteComponent background;
   late final RectangleComponent shade;
   late final Sprite panelSprite;
+  late final Sprite woodSprite;
+  late final Sprite bannerSprite;
   late ResponsiveUiLayout responsiveLayout;
   final Map<TextComponent<SpriteFontRenderer>, (double, double)>
   _textFontSizes = {};
@@ -64,6 +75,9 @@ abstract class RpgMenuScene extends PositionComponent
       safeAreaInsets: safeAreaInsets,
     );
     font = await UiBitmapFont.load(game.images, color: GameMenuStyle.inkColor);
+    headingFont = font.withColor(GameMenuStyle.headingInkColor, tracking: 0.5);
+    accentFont = font.withColor(GameMenuStyle.accentInkColor);
+    mutedFont = font.withColor(GameMenuStyle.mutedInkColor);
     lightFont = await UiBitmapFont.load(
       game.images,
       color: GameMenuStyle.lightInkColor,
@@ -71,8 +85,17 @@ abstract class RpgMenuScene extends PositionComponent
     final backgroundImage = await game.images.load(
       _cachePath(game.images, GameMaps.forest.imagePath),
     );
-    final panelImage = await game.images.load(
-      _cachePath(game.images, GameUiAssets.panel.path),
+    final paper = await TinySwordsSprites.panel(
+      game.images,
+      TinySwordsSprites.paper,
+    );
+    woodSprite = await TinySwordsSprites.panel(
+      game.images,
+      TinySwordsSprites.wood,
+    );
+    bannerSprite = await TinySwordsSprites.panel(
+      game.images,
+      TinySwordsSprites.banner,
     );
     backdrop = RectangleComponent(
       paint: Paint()..color = GameMenuStyle.backdropColor,
@@ -89,7 +112,7 @@ abstract class RpgMenuScene extends PositionComponent
       priority: -90,
       anchor: Anchor.topLeft,
     );
-    panelSprite = Sprite(panelImage);
+    panelSprite = paper;
     addAll([backdrop, background, shade]);
     _sceneArtLoaded = true;
     await loadScene();
@@ -131,12 +154,23 @@ abstract class RpgMenuScene extends PositionComponent
     }
   }
 
-  AssetPanelComponent addPanel(Vector2 panelSize, {Vector2? position}) {
+  AssetPanelComponent addPanel(
+    Vector2 panelSize, {
+    Vector2? position,
+    bool wood = false,
+    bool banner = false,
+  }) {
     final panel = AssetPanelComponent(
-      sprite: panelSprite,
+      sprite: wood
+          ? woodSprite
+          : banner
+          ? bannerSprite
+          : panelSprite,
       size: panelSize,
       position: position,
-      borders: NineSliceBorders.carvedPanel,
+      borders: wood || banner
+          ? NineSliceBorders.framedPanel
+          : NineSliceBorders.carvedPanel,
     );
     add(panel);
     return panel;
@@ -149,21 +183,41 @@ abstract class RpgMenuScene extends PositionComponent
     Anchor anchor = Anchor.center,
     Vector2? position,
     bool light = false,
+    bool muted = false,
+    bool accent = false,
   }) {
+    final paperSize = fontSize >= AppTypography.headlineSmallSize
+        ? GameMenuStyle.paperHeadingSize
+        : fontSize >= AppTypography.titleLargeSize
+        ? GameMenuStyle.paperTitleSize
+        : fontSize >= AppTypography.bodyLargeSize
+        ? GameMenuStyle.paperBodySize
+        : GameMenuStyle.paperMetadataSize;
+    final renderer = light
+        ? lightFont
+        : muted
+        ? mutedFont
+        : accent
+        ? accentFont
+        : fontSize >= AppTypography.headlineSmallSize
+        ? headingFont
+        : fontSize >= AppTypography.titleLargeSize
+        ? accentFont
+        : font;
     final component = TextComponent<SpriteFontRenderer>(
       text: font.sanitize(text),
-      textRenderer: light ? lightFont : font,
+      textRenderer: renderer,
       anchor: anchor,
       position: position,
       scale: Vector2.all(
         AppTypography.bitmapScale(
-          fontSize,
+          paperSize,
           responsiveScale: uiScale,
           minimumFontSize: minimumFontSize,
         ),
       ),
     );
-    _textFontSizes[component] = (fontSize, minimumFontSize);
+    _textFontSizes[component] = (paperSize, minimumFontSize);
     add(component);
     return component;
   }
@@ -171,6 +225,7 @@ abstract class RpgMenuScene extends PositionComponent
   Future<AssetButtonComponent> addButton(
     String text,
     VoidCallback onPressed, {
+    VoidCallback? onDisabledPressed,
     required Vector2 buttonSize,
     Vector2? position,
     Anchor anchor = Anchor.center,
@@ -193,9 +248,83 @@ abstract class RpgMenuScene extends PositionComponent
       labelFontSize: labelFontSize,
       responsiveTextScale: uiScale,
       onPressed: onPressed,
+      onDisabledPressed: onDisabledPressed,
     );
     add(component);
     return component;
+  }
+
+  Future<AssetButtonComponent> addRibbonButton(
+    String text,
+    VoidCallback onPressed, {
+    required Vector2 buttonSize,
+    Vector2? position,
+    Anchor anchor = Anchor.center,
+    RibbonButtonVariant variant = RibbonButtonVariant.blue,
+    double? labelFontSize,
+    bool enabled = true,
+  }) async {
+    // Ribbons are headings in the new pack; actions use actual button states.
+    return addButton(
+      text,
+      onPressed,
+      buttonSize: buttonSize,
+      position: position,
+      anchor: anchor,
+      assetSize: variant == RibbonButtonVariant.red
+          ? GameButtonSize.largeBoss
+          : GameButtonSize.large,
+      labelFontSize: labelFontSize,
+      enabled: enabled,
+    );
+  }
+
+  /// Returns the preferred scale so local width fitting can grow on rotation.
+  double menuTextScale(TextComponent<SpriteFontRenderer> text) {
+    final role = _textFontSizes[text];
+    return role == null
+        ? text.scale.x
+        : AppTypography.bitmapScale(
+            role.$1,
+            responsiveScale: uiScale,
+            minimumFontSize: role.$2,
+          );
+  }
+
+  /// Fits text by reflowing at the readable floor before reducing its scale.
+  void fitText(
+    TextComponent<SpriteFontRenderer> text,
+    String value,
+    double width,
+  ) {
+    final preferred = menuTextScale(text);
+    const minimum =
+        AppTypography.minimumBitmapFontSize / AppTypography.bitmapFontBaseSize;
+    text.text = font.sanitize(value);
+    if (text.width * preferred <= width) {
+      text.scale = Vector2.all(preferred);
+      return;
+    }
+    final target = math.max(
+      minimum,
+      math.min(preferred, width / math.max(1, text.width)),
+    );
+    final words = value.split(' ');
+    final lines = <String>[];
+    var line = '';
+    for (final word in words) {
+      final candidate = line.isEmpty ? word : '$line $word';
+      if (line.isNotEmpty &&
+          text.textRenderer.format(candidate).metrics.width * target > width) {
+        lines.add(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line.isNotEmpty) lines.add(line);
+    text.text = font.sanitize(lines.join('\n'));
+    text.scale = Vector2.all(target);
   }
 
   void _applyResponsiveTextScale() {

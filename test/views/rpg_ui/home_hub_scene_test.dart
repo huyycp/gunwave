@@ -5,11 +5,11 @@ import 'package:flame_test/flame_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
+import 'package:gunwave/data/constants/game/game_menu_style.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/rpg_ui/rpg_menu_models.dart';
 import 'package:gunwave/views/rpg_ui/rpg_menu_game.dart';
 import 'package:gunwave/views/rpg_ui/scenes/home_hub_scene.dart';
-import 'package:gunwave/views/rpg_ui/scenes/campaign_map_scene.dart';
 
 import 'rpg_menu_test_support.dart';
 
@@ -17,92 +17,161 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWithGame(
-    'Home Hub renders its primary actions and routes to the campaign map',
+    'Home has four actions, no cards, and Play opens stage selection',
+    () => testRpgMenuGame(initialPage: RpgMenuPage.homeHub),
+    (game) async {
+      await game.ready();
+      final hub = activeRpgMenuScene(game) as HomeHubScene;
+      final buttons = hub.children.whereType<AssetButtonComponent>().toList();
+      expect(buttons.map((b) => b.label), [
+        'Hero Loadout',
+        'Shop',
+        'Settings',
+        'Play',
+      ]);
+      expect(hub.children.whereType<AssetPanelComponent>(), isEmpty);
+      _tap(buttons.last, game);
+      await game.ready();
+      expect(game.router.currentRoute.name, RpgMenuPage.campaignMap.routeName);
+    },
+  );
+
+  testWithGame(
+    'Home controls fit landscape viewports without overlap',
+    () => testRpgMenuGame(initialPage: RpgMenuPage.homeHub),
+    (game) async {
+      await game.ready();
+      final hub = activeRpgMenuScene(game) as HomeHubScene;
+      for (final viewport in [
+        Vector2(640, 360),
+        Vector2(844, 390),
+        Vector2(1280, 720),
+        Vector2(1920, 1080),
+      ]) {
+        game.onGameResize(viewport);
+        final buttons = hub.children.whereType<AssetButtonComponent>().toList();
+        final logo = hub.children
+            .whereType<TextComponent<SpriteFontRenderer>>()
+            .singleWhere((text) => text.text == 'Gunwave')
+            .toAbsoluteRect();
+        final settings = buttons
+            .singleWhere((b) => b.label == 'Settings')
+            .toAbsoluteRect();
+        final play = buttons
+            .singleWhere((b) => b.label == 'Play')
+            .toAbsoluteRect();
+        expect(logo.left, lessThan(viewport.x / 2));
+        expect(logo.top, lessThan(viewport.y / 2));
+        expect(logo.right, lessThan(settings.left));
+        expect(settings.center.dx, greaterThan(viewport.x / 2));
+        expect(settings.center.dy, lessThan(viewport.y / 2));
+        expect(play.center.dx, greaterThan(viewport.x / 2));
+        expect(play.center.dy, greaterThan(viewport.y / 2));
+        for (final label in ['Hero Loadout', 'Shop']) {
+          final rect = buttons
+              .singleWhere((b) => b.label == label)
+              .toAbsoluteRect();
+          expect(rect.center.dx, lessThan(viewport.x / 2));
+          expect(rect.center.dy, greaterThan(viewport.y / 2));
+        }
+        for (var i = 0; i < buttons.length; i++) {
+          final rect = buttons[i].toAbsoluteRect();
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.top, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(viewport.x));
+          expect(rect.bottom, lessThanOrEqualTo(viewport.y));
+          for (var j = i + 1; j < buttons.length; j++) {
+            expect(rect.overlaps(buttons[j].toAbsoluteRect()), isFalse);
+          }
+        }
+      }
+    },
+  );
+
+  testWithGame(
+    'Hero action remains available with no owned heroes',
     () => testRpgMenuGame(
       initialPage: RpgMenuPage.homeHub,
-      snapshot: testRpgMenuSnapshot(
-        campaignGold: 100,
-        campaignStatusPoints: 25,
-      ),
+      snapshot: testRpgMenuSnapshot(ownedHeroes: []),
     ),
     (game) async {
       await game.ready();
-      expect(game.router.currentRoute.name, RpgMenuPage.homeHub.routeName);
       final hub = activeRpgMenuScene(game) as HomeHubScene;
-      final buttons = hub.children.whereType<AssetButtonComponent>();
-      final labels = hub.children
-          .whereType<TextComponent<SpriteFontRenderer>>()
-          .map((component) => component.text);
-      expect(buttons.map((button) => button.label), contains('Continue'));
-      expect(buttons.map((button) => button.label), contains('Hero Loadout'));
-      expect(buttons.map((button) => button.label), contains('Shop'));
-      expect(labels, contains('100'));
-      expect(labels, contains('25'));
-      expect(hub.children.whereType<SpriteAnimationComponent>(), hasLength(1));
-      final initialPanels = hub.children
-          .whereType<AssetPanelComponent>()
-          .toList();
-      expect(initialPanels, hasLength(4));
+      expect(hub.islandHeroes, isEmpty);
+      _tap(
+        hub.children.whereType<AssetButtonComponent>().singleWhere(
+          (b) => b.label == 'Hero Loadout',
+        ),
+        game,
+      );
+      await game.ready();
+      expect(game.router.currentRoute.name, RpgMenuPage.heroLoadout.routeName);
+    },
+  );
 
-      game.onGameResize(Vector2(640, 360));
-      final actionButtons =
-          [
-            for (final label in ['Continue', 'Hero Loadout', 'Shop'])
-              buttons.singleWhere((button) => button.label == label),
-          ]..sort(
-            (first, second) => (first.position.x - first.width / 2).compareTo(
-              second.position.x - second.width / 2,
-            ),
+  testWithGame(
+    'Play stays disabled while Home data loads',
+    () => testRpgMenuGame(
+      initialPage: RpgMenuPage.homeHub,
+      snapshot: testRpgMenuSnapshot(isLoading: true),
+    ),
+    (game) async {
+      await game.ready();
+      final play = activeRpgMenuScene(game).children
+          .whereType<AssetButtonComponent>()
+          .singleWhere((b) => b.label == 'Play');
+      expect(play.enabled, isFalse);
+    },
+  );
+
+  var selected = -1;
+  testWithGame(
+    'Owned heroes move in the actual component tree and can be selected',
+    () => testRpgMenuGame(
+      initialPage: RpgMenuPage.homeHub,
+      snapshot: testRpgMenuSnapshot(
+        ownedHeroes: [
+          testHero(),
+          testHero(id: 'second'),
+        ],
+        shopHeroes: [testHero(id: 'unowned')],
+      ),
+      actions: testRpgMenuActions(onSelectHero: (index) => selected = index),
+    ),
+    (game) async {
+      await game.ready();
+      final hub = activeRpgMenuScene(game) as HomeHubScene;
+      expect(hub.islandHeroes, hasLength(2));
+      for (final viewport in [Vector2(844, 390), Vector2(1280, 720)]) {
+        game.onGameResize(viewport);
+        for (final actor in hub.islandHeroes) {
+          final sprite = actor.children
+              .whereType<SpriteAnimationComponent>()
+              .single;
+          expect(
+            sprite.width,
+            GameMenuStyle.spriteFrameSize * GameMenuStyle.islandHeroWorldScale,
           );
-      expectRpgMenuLayoutWithinViewport(hub, Vector2(640, 360));
-      for (final button in actionButtons) {
-        expect(button.position.x - button.width / 2, greaterThanOrEqualTo(0));
-        expect(button.position.x + button.width / 2, lessThanOrEqualTo(640));
-        expect(button.position.y, lessThanOrEqualTo(360));
-        expect(button.position.y - button.height, greaterThanOrEqualTo(0));
+          expect(
+            actor.width * actor.worldScale,
+            closeTo(GameMenuStyle.islandHeroTouchSize, 0.001),
+          );
+        }
       }
-      final panels = hub.children.whereType<AssetPanelComponent>().toList();
-      expect(panels, hasLength(4));
-      final mainPanels = panels.take(2).toList();
-      final statPanels = panels.skip(2).toList();
-      expect(mainPanels.every((panel) => panel.height <= 360 * 0.76), isTrue);
-      expect(mainPanels.every((panel) => panel.height >= 360 * 0.72), isTrue);
-      for (final panel in statPanels) {
-        expect(panel.x, greaterThanOrEqualTo(0));
-        expect(panel.y, greaterThanOrEqualTo(0));
-        expect(panel.x + panel.width, lessThanOrEqualTo(640));
-        expect(panel.y + panel.height, lessThanOrEqualTo(360));
+
+      final starts = [for (final h in hub.islandHeroes) h.position.clone()];
+      for (var frame = 0; frame < 180; frame++) {
+        game.update(1 / 60);
       }
-      expect(
-        mainPanels.fold<double>(0, (sum, panel) => sum + panel.width),
-        greaterThan(640 * 0.84),
-      );
-      expect(
-        mainPanels.fold<double>(0, (sum, panel) => sum + panel.width),
-        lessThan(640 * 0.96),
-      );
-      for (var index = 1; index < actionButtons.length; index++) {
-        final previous = actionButtons[index - 1];
-        final current = actionButtons[index];
+      for (var i = 0; i < hub.islandHeroes.length; i++) {
         expect(
-          current.position.x - current.width / 2,
-          greaterThan(previous.position.x + previous.width / 2),
+          hub.islandHeroes[i].position.distanceTo(starts[i]),
+          greaterThan(64),
         );
       }
-
-      game.navigate(RpgMenuPage.heroLoadout);
-      await game.ready();
-      final loadoutBack = activeRpgMenuScene(game).children
-          .whereType<AssetButtonComponent>()
-          .singleWhere((button) => button.label == 'Back');
-      _tap(loadoutBack, game);
-      await game.ready();
-      expect(game.router.currentRoute.name, RpgMenuPage.homeHub.routeName);
-
-      game.navigate(RpgMenuPage.campaignMap);
-      await game.ready();
-      expect(game.router.currentRoute.name, RpgMenuPage.campaignMap.routeName);
-      expect(activeRpgMenuScene(game), isA<CampaignMapScene>());
+      hub.selectIslandHero(1);
+      expect(selected, 1);
+      expect(hub.islandHeroes.where((h) => h.selected).single.heroIndex, 1);
     },
   );
 }

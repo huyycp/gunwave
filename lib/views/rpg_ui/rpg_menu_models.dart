@@ -1,3 +1,4 @@
+import 'package:gunwave/data/models/combat_feedback_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gunwave/data/constants/game/game_play_mode.dart';
 import 'package:gunwave/data/models/campaign_stage_model.dart';
@@ -22,6 +23,28 @@ enum RpgMenuPage {
 /// Localized strings passed into Flame without a Flutter rendering dependency.
 class RpgMenuLabels {
   const RpgMenuLabels({
+    this.startRound = 'Start Round',
+    this.cameraShake = 'Shake',
+    this.hitPause = 'Hit pause',
+    this.haptics = 'Vibration',
+    this.sfx = 'SFX',
+    this.off = 'Off',
+    this.on = 'On',
+    this.low = 'Low',
+    this.normal = 'Normal',
+    this.clearRoundFirst = _defaultClearRoundFirst,
+    this.abilityChargesCount = _defaultAbilityChargesCount,
+    this.abilityDurationSeconds = _defaultAbilityDurationSeconds,
+    this.abilityCooldownSecondsLabel = _defaultAbilityCooldownSecondsLabel,
+    required this.previousPage,
+    required this.nextPage,
+    required this.purchaseSucceeded,
+    required this.purchaseFailed,
+    required this.upgradeSucceeded,
+    required this.upgradeFailed,
+    required this.gestureCameraHint,
+    required this.pagePosition,
+    required this.goldShortfall,
     required this.campaign,
     required this.continueCampaign,
     required this.settings,
@@ -46,6 +69,7 @@ class RpgMenuLabels {
     required this.loading,
     required this.noCampaignStages,
     required this.owned,
+    required this.buy,
     required this.noCharacters,
     required this.shopUnavailable,
     required this.language,
@@ -62,6 +86,28 @@ class RpgMenuLabels {
     required this.agility,
   });
 
+  final String startRound;
+  final String cameraShake, hitPause, haptics, sfx, off, on, low, normal;
+  final String Function(int number) clearRoundFirst;
+  final String Function(int count) abilityChargesCount;
+  final String Function(int seconds) abilityDurationSeconds;
+  final String Function(int seconds) abilityCooldownSecondsLabel;
+  static String _defaultClearRoundFirst(int number) =>
+      'Clear Round $number first';
+  static String _defaultAbilityChargesCount(int count) => '$count charges';
+  static String _defaultAbilityDurationSeconds(int seconds) =>
+      '${seconds}s duration';
+  static String _defaultAbilityCooldownSecondsLabel(int seconds) =>
+      '${seconds}s CD';
+  final String previousPage;
+  final String nextPage;
+  final String purchaseSucceeded;
+  final String purchaseFailed;
+  final String upgradeSucceeded;
+  final String upgradeFailed;
+  final String gestureCameraHint;
+  final String Function(int current, int total) pagePosition;
+  final String Function(int amount) goldShortfall;
   final String campaign;
   final String continueCampaign;
   final String settings;
@@ -86,6 +132,7 @@ class RpgMenuLabels {
   final String loading;
   final String noCampaignStages;
   final String owned;
+  final String buy;
   final String noCharacters;
   final String shopUnavailable;
   final String language;
@@ -103,6 +150,28 @@ class RpgMenuLabels {
 
   factory RpgMenuLabels.fromLocalizations(AppLocalizations strings) =>
       RpgMenuLabels(
+        startRound: strings.startRound,
+        cameraShake: strings.cameraShake,
+        hitPause: strings.hitPause,
+        haptics: strings.haptics,
+        sfx: strings.sfx,
+        off: strings.feedbackOff,
+        on: strings.feedbackOn,
+        low: strings.feedbackLow,
+        normal: strings.feedbackNormal,
+        clearRoundFirst: strings.clearRoundFirst,
+        abilityChargesCount: strings.abilityChargesCount,
+        abilityDurationSeconds: strings.abilityDurationSeconds,
+        abilityCooldownSecondsLabel: strings.abilityCooldownSecondsLabel,
+        previousPage: strings.previousPage,
+        nextPage: strings.nextPage,
+        purchaseSucceeded: strings.purchaseSucceeded,
+        purchaseFailed: strings.purchaseFailed,
+        upgradeSucceeded: strings.upgradeSucceeded,
+        upgradeFailed: strings.upgradeFailed,
+        gestureCameraHint: strings.gestureCameraHint,
+        pagePosition: strings.pagePosition,
+        goldShortfall: strings.goldShortfall,
         campaign: strings.campaign,
         continueCampaign: strings.continueCampaign,
         settings: strings.settings,
@@ -127,6 +196,7 @@ class RpgMenuLabels {
         loading: strings.loading,
         noCampaignStages: strings.noCampaignStages,
         owned: strings.owned,
+        buy: strings.buy,
         noCharacters: strings.noCharactersAvailable,
         shopUnavailable: strings.shopUnavailable,
         language: strings.language,
@@ -144,13 +214,28 @@ class RpgMenuLabels {
       );
 }
 
+enum RpgMenuMutation { purchase, upgrade }
+
+enum RpgMenuFeedback {
+  purchaseSucceeded,
+  purchaseFailed,
+  upgradeSucceeded,
+  upgradeFailed,
+}
+
 /// Read-only campaign and player data consumed by Flame scenes.
 class RpgMenuSnapshot {
   const RpgMenuSnapshot({
+    this.feedbackPreferences = const CombatFeedbackPreferences(),
+    this.pendingMutation,
+    this.pendingHeroId,
+    this.feedback,
     this.stages = const [],
     this.ownedHeroes = const [],
     this.shopHeroes = const [],
     this.clearedStageIds = const {},
+    this.clearedRoundIds = const {},
+    this.selectedRoundId,
     this.gold = 0,
     this.campaignGold = 0,
     this.campaignStatusPoints = 0,
@@ -162,10 +247,35 @@ class RpgMenuSnapshot {
     this.isLoading = true,
   });
 
+  final CombatFeedbackPreferences feedbackPreferences;
+  final RpgMenuMutation? pendingMutation;
+  final String? pendingHeroId;
+  final RpgMenuFeedback? feedback;
+
+  String feedbackLabel(RpgMenuLabels labels) => switch (feedback) {
+    RpgMenuFeedback.purchaseSucceeded => labels.purchaseSucceeded,
+    RpgMenuFeedback.purchaseFailed => labels.purchaseFailed,
+    RpgMenuFeedback.upgradeSucceeded => labels.upgradeSucceeded,
+    RpgMenuFeedback.upgradeFailed => labels.upgradeFailed,
+    null => '',
+  };
+
   final List<CampaignStageModel> stages;
   final List<CharacterModel> ownedHeroes;
   final List<CharacterModel> shopHeroes;
   final Set<String> clearedStageIds;
+  final Set<String> clearedRoundIds;
+  final String? selectedRoundId;
+
+  bool isRoundUnlocked(CampaignStageModel stage, String roundId) {
+    final index = stage.rounds.indexWhere((r) => r.id == roundId);
+    return isStageUnlocked(stage) &&
+        index >= 0 &&
+        (isStageCleared(stage) ||
+            stage.rounds
+                .take(index)
+                .every((r) => clearedRoundIds.contains(r.id)));
+  }
 
   /// Local gold balance shared by campaign rewards and Shop purchases.
   final int gold;
@@ -214,6 +324,8 @@ class RpgMenuSnapshot {
 /// App-layer callbacks invoked by Flame; scene components do not own state.
 class RpgMenuActions {
   const RpgMenuActions({
+    this.onSelectRound,
+    this.onFeedbackPreferences,
     required this.onPageChanged,
     required this.onBack,
     required this.onLaunchStage,
@@ -225,6 +337,8 @@ class RpgMenuActions {
     required this.onUpgradeHero,
   });
 
+  final ValueChanged<String>? onSelectRound;
+  final ValueChanged<CombatFeedbackPreferences>? onFeedbackPreferences;
   final ValueChanged<RpgMenuPage> onPageChanged;
   final VoidCallback onBack;
   final void Function(CampaignStageModel stage, CharacterModel hero)

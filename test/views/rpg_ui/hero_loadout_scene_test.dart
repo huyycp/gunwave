@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/rpg_ui/rpg_menu_models.dart';
+import 'package:gunwave/views/rpg_ui/scenes/hero_loadout_scene.dart';
 
 import 'rpg_menu_test_support.dart';
 
@@ -37,13 +38,17 @@ void main() {
         activeRpgMenuScene(game).children.whereType<SpriteAnimationComponent>(),
         hasLength(1),
       );
-      final buttons = activeRpgMenuScene(game).children
+      final buttons = activeRpgMenuScene(
+        game,
+      ).children.whereType<AssetButtonComponent>().toList();
+      final scene = activeRpgMenuScene(game) as HeroLoadoutScene;
+      final nextHero = scene.heroStrip.content.children
           .whereType<AssetButtonComponent>()
-          .toList();
-      final nextHero = buttons[5];
+          .last;
       _tap(nextHero, game);
       expect(selectedHeroIndex, 1);
       final launchButton = buttons.last;
+      expect(launchButton.label, 'Start Round');
       expect(launchButton.enabled, isTrue);
       _tap(launchButton, game);
       expect(launchedHeroId, 'hero_blue');

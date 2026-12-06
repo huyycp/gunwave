@@ -60,6 +60,9 @@ void main() {
         stageNode.width,
         greaterThanOrEqualTo(GameHudStyle.minimumTouchSize),
       );
+      game.onGameResize(Vector2(1920, 1080));
+      expect(stageNode.width, greaterThan(120));
+      expect(stageNode.responsiveTextScale, greaterThan(1.3));
     },
   );
 

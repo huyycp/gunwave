@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 import 'package:flame/text.dart';
 import 'package:gunwave/data/constants/game/game_button.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
+import 'package:gunwave/data/constants/game/game_menu_style.dart';
 import 'package:gunwave/data/constants/game/game_ui.dart';
 import 'package:gunwave/data/models/campaign_stage_model.dart';
 import 'package:gunwave/theme/app_typography.dart';
@@ -32,7 +33,7 @@ class CampaignMapScene extends RpgMenuScene {
 
   @override
   Future<void> loadScene() async {
-    _headerPanel = addPanel(Vector2.all(1));
+    _headerPanel = addPanel(Vector2.all(1), banner: true);
     _title = addText(
       labels.campaign,
       fontSize: AppTypography.headlineMediumSize,
@@ -96,28 +97,43 @@ class CampaignMapScene extends RpgMenuScene {
     // between the map artwork and each node's status label.
     final bounds = contentBounds;
     final scale = uiScale;
+    final nodeScale = math.max(
+      scale,
+      math.min(
+        GameMenuStyle.campaignMapMaximumNodeScale,
+        bounds.height / GameMenuStyle.campaignMapNodeScaleReferenceHeight,
+      ),
+    );
     final headerWidth = math.min(
       bounds.width - GameHudStyle.edge * 2,
       1200 * scale,
     );
     _headerPanel
-      ..size = Vector2(headerWidth, 72 * scale)
+      ..size = Vector2(headerWidth, bounds.width < 600 ? 120 : 72 * scale)
       ..position = Vector2(
         bounds.center.dx - headerWidth / 2,
         bounds.top + 12 * scale,
       );
-    _title.position = Vector2(bounds.center.dx, bounds.top + 48 * scale);
+    _title.position = Vector2(
+      bounds.center.dx,
+      bounds.top + (bounds.width < 600 ? 88 : 48 * scale),
+    );
+    fitText(
+      _title,
+      labels.campaign,
+      bounds.width < 600 ? headerWidth - 32 : headerWidth * 0.5,
+    );
     _backButton
-      ..size = Vector2(150 * scale, 58 * scale)
+      ..size = Vector2(math.max(100, 150 * scale), math.max(48, 58 * scale))
       ..position = Vector2(bounds.left + 12 * scale, bounds.top + 12 * scale);
     final nodeCount = _nodes.length;
     final labelWidth = math.min(
       nodeCount > 1
           ? math.min(
-              148 * scale,
-              (bounds.width - 136 * scale) / (nodeCount - 1) * 0.92,
+              148 * nodeScale,
+              (bounds.width - 136 * nodeScale) / (nodeCount - 1) * 0.92,
             )
-          : 180 * scale,
+          : 180 * nodeScale,
       bounds.width * 0.35,
     );
     final horizontalInset = math.max(68 * scale, labelWidth / 2 + 8 * scale);
@@ -126,13 +142,21 @@ class CampaignMapScene extends RpgMenuScene {
       final node = _nodes[index];
       final point = _stagePosition(index, nodeCount, bounds, usableWidth);
       node.button
-        ..size = Vector2(92 * scale, 92 * scale)
+        ..size = Vector2.all(math.max(48, 92 * nodeScale))
         ..position = point;
+      node.button.responsiveTextScale = nodeScale;
       node.labelPanel
-        ..size = Vector2(labelWidth, 56 * scale)
-        ..position = Vector2(point.x - labelWidth / 2, point.y + 56 * scale);
-      node.title.position = Vector2(point.x, point.y + 72 * scale);
-      node.status.position = Vector2(point.x, point.y + 102 * scale);
+        ..size = Vector2(labelWidth, 56 * nodeScale)
+        ..position = Vector2(
+          point.x - labelWidth / 2,
+          point.y + 56 * nodeScale,
+        );
+      node.title
+        ..position = Vector2(point.x, point.y + 72 * nodeScale)
+        ..scale = Vector2.all(menuTextScale(node.title) * nodeScale / scale);
+      node.status
+        ..position = Vector2(point.x, point.y + 102 * nodeScale)
+        ..scale = Vector2.all(menuTextScale(node.status) * nodeScale / scale);
     }
     for (final connection in _connections) {
       final start = _stagePosition(
@@ -148,6 +172,7 @@ class CampaignMapScene extends RpgMenuScene {
         usableWidth,
       );
       connection.component
+        ..size = Vector2.all(28 * nodeScale)
         ..position = (start + end) / 2
         ..angle = math.atan2(end.y - start.y, end.x - start.x);
     }

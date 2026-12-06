@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
@@ -9,8 +10,10 @@ import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/rpg_ui/scenes/rpg_menu_scene.dart';
+import 'package:gunwave/views/rpg_ui/components/scrollable_menu_content.dart';
+import 'package:gunwave/views/rpg_ui/rpg_menu_models.dart';
 
-/// Asset-rendered hero shop; purchase rules remain in the host view model.
+/// A clipped scrolling catalog with fixed wallet and navigation.
 class ShopScene extends RpgMenuScene {
   ShopScene({
     required super.snapshot,
@@ -21,12 +24,25 @@ class ShopScene extends RpgMenuScene {
   });
 
   late final AssetPanelComponent _panel;
-  late final TextComponent<SpriteFontRenderer> _title;
-  late final TextComponent<SpriteFontRenderer> _balance;
-  late final TextComponent<SpriteFontRenderer> _emptyText;
-  TextComponent<SpriteFontRenderer>? _statusText;
+  late final TextComponent<SpriteFontRenderer> _title, _balance, _status;
   late final AssetButtonComponent _backButton;
-  late final List<_ShopCard> _cards;
+  final List<_ShopCard> _cards = [];
+  final scrollContent = ScrollableMenuContent();
+  int get catalogCount => _cards.length;
+  Iterable<String> get visibleHeroIds => _cards
+      .where((card) {
+        final rect = card.panel.toRect();
+        return rect.bottom > scrollContent.offset &&
+            rect.top < scrollContent.offset + scrollContent.height;
+      })
+      .map((card) => card.character.id);
+
+  bool _isOwned(CharacterModel character) => snapshot.ownedHeroes.any(
+    (hero) =>
+        hero.id == character.id ||
+        (hero.id == CampaignHeroCatalog.starter.id &&
+            character.filename == CampaignHeroCatalog.starter.filename),
+  );
 
   @override
   Future<void> loadScene() async {
@@ -36,147 +52,256 @@ class ShopScene extends RpgMenuScene {
       '${labels.gold}: ${snapshot.gold}',
       fontSize: AppTypography.titleMediumSize,
     );
-    _emptyText = addText(_emptyMessage, fontSize: AppTypography.bodyLargeSize);
-    final status = snapshot.isLoading
-        ? labels.loading
-        : snapshot.shopDataUnavailable
-        ? labels.shopUnavailable
-        : null;
-    if (status != null) {
-      _statusText = addText(status, fontSize: AppTypography.bodyLargeSize);
-    }
+    _status = addText('', fontSize: AppTypography.bodyMediumSize);
     _backButton = await addButton(
       labels.back,
       actions.onBack,
-      buttonSize: Vector2(150, 56),
+      buttonSize: Vector2(100, 52),
     );
-    _cards = [];
-    for (final character in snapshot.shopHeroes.take(8)) {
+    add(scrollContent);
+    await _rebuildCards();
+  }
+
+  Future<void> _rebuildCards() async {
+    for (final child in scrollContent.content.children.toList()) {
+      child.removeFromParent();
+    }
+    _cards.clear();
+    for (final character in snapshot.shopHeroes) {
       final panel = addPanel(Vector2.all(1));
       final preview = await loadHeroPreview(character, size: Vector2.all(92));
       final name = addText(
         character.name,
         fontSize: AppTypography.titleMediumSize,
       );
-      final isOwned = snapshot.ownedHeroes.any(
-        (hero) =>
-            hero.id == character.id ||
-            (hero.id == CampaignHeroCatalog.starter.id &&
-                character.filename == CampaignHeroCatalog.starter.filename),
+      final price = addText(
+        '',
+        fontSize: AppTypography.labelLargeSize,
+        accent: true,
       );
+      final hint = addText(
+        '',
+        fontSize: AppTypography.bodySmallSize,
+        muted: true,
+      );
+      final owned = _isOwned(character);
+      final busy = snapshot.pendingHeroId == character.id;
       final button = await addButton(
-        isOwned ? labels.owned : '${character.price}',
+        busy
+            ? labels.loading
+            : owned
+            ? labels.owned
+            : labels.buy,
         () => actions.onPurchase(character),
         buttonSize: Vector2(142, 48),
-        enabled: !isOwned && snapshot.gold >= character.price,
+        enabled:
+            !snapshot.isLoading &&
+            snapshot.pendingMutation == null &&
+            !owned &&
+            snapshot.gold >= character.price,
       );
-      _cards.add(_ShopCard(character, panel, preview, name, button));
+      for (final component in [
+        panel,
+        if (preview != null) preview,
+        name,
+        price,
+        hint,
+        button,
+      ]) {
+        component.removeFromParent();
+        scrollContent.content.add(component);
+      }
+      _cards.add(
+        _ShopCard(character, panel, preview, name, price, hint, button, owned),
+      );
+    }
+    if (!isRemoving && !isRemoved && size.x > 0 && size.y > 0) {
+      layoutScene();
     }
   }
 
   @override
+  void applySnapshot(RpgMenuSnapshot value) {
+    final catalogChanged =
+        _cards.length != value.shopHeroes.length ||
+        Iterable.generate(
+          _cards.length,
+          (i) => _cards[i].character.id != value.shopHeroes[i].id,
+        ).any((changed) => changed);
+    super.applySnapshot(value);
+    if (!isLoaded) return;
+    if (catalogChanged) {
+      unawaited(_rebuildCards());
+      return;
+    }
+    for (final card in _cards) {
+      final owned = _isOwned(card.character);
+      card.button
+        ..label = value.pendingHeroId == card.character.id
+            ? labels.loading
+            : owned
+            ? labels.owned
+            : labels.buy
+        ..enabled =
+            !value.isLoading &&
+            value.pendingMutation == null &&
+            !owned &&
+            value.gold >= card.character.price;
+    }
+    layoutScene();
+  }
+
+  @override
   void layoutScene() {
-    // Four columns and two rows keep the hero, name, and action distinct on
-    // compact landscape screens.
     final bounds = contentBounds;
     final scale = uiScale;
-    final panelWidth = math.min(
+    final inset = GameMenuStyle.contentInset * scale;
+    final gap = GameMenuStyle.shopCardGap * scale;
+    final width = math.min(
       bounds.width * GameMenuStyle.shopWidthRatio,
       GameMenuStyle.shopMaxWidth * scale,
     );
-    final panelHeight = math.min(
+    final height = math.min(
       bounds.height * GameMenuStyle.shopHeightRatio,
-      GameMenuStyle.shopMaxHeight * scale,
+      GameMenuStyle.shopMaxHeight * math.max(1, scale),
     );
-    final left = bounds.center.dx - panelWidth / 2;
-    final top = bounds.center.dy - panelHeight / 2;
+    final left = bounds.center.dx - width / 2;
+    final top = bounds.center.dy - height / 2;
+    final narrow = width < GameMenuStyle.stackedContentWidth;
+    final header =
+        (narrow && bounds.height > bounds.width ? 112.0 : 64.0) * scale;
     _panel
-      ..size = Vector2(panelWidth, panelHeight)
+      ..size = Vector2(width, height)
       ..position = Vector2(left, top);
-    _title.position = Vector2(bounds.center.dx, top + 34 * scale);
-    _balance.position = Vector2(
-      left + panelWidth - 104 * scale,
-      top + 34 * scale,
-    );
+    _title.position = Vector2(bounds.center.dx, top + 28 * scale);
+    fitText(_title, labels.shop, narrow ? width - 32 * scale : width * 0.4);
     _backButton
-      ..size = Vector2(150 * scale, 56 * scale)
-      ..position = Vector2(left + 90 * scale, top + 34 * scale);
-    final columns = math.min(4, math.max(1, _cards.length));
-    final rows = (_cards.length / columns).ceil();
-    final gap = 12 * scale;
-    final statusText = _statusText;
-    statusText?.position = Vector2(bounds.center.dx, top + 62 * scale);
-    final contentTop = top + (statusText == null ? 76 : 92) * scale;
-    final contentHeight = panelHeight - (statusText == null ? 94 : 110) * scale;
-    final cardWidth = (panelWidth - 32 * scale - gap * (columns - 1)) / columns;
-    final cardHeight = rows == 0
-        ? contentHeight
-        : (contentHeight - (rows - 1) * gap) / rows;
+      ..size = Vector2((narrow ? 96 : 116) * scale, math.max(48, 48 * scale))
+      ..position = Vector2(
+        left + inset,
+        top + (header > 64 * scale ? 54 : 8) * scale,
+      )
+      ..anchor = Anchor.topLeft;
+    _balance.position = Vector2(
+      left + width - inset,
+      top + (header > 64 * scale ? 78 : 32) * scale,
+    );
+    _balance.anchor = Anchor.centerRight;
+    fitText(_balance, '${labels.gold}: ${snapshot.gold}', width * 0.36);
+    final status = snapshot.isLoading
+        ? labels.loading
+        : snapshot.shopDataUnavailable
+        ? labels.shopUnavailable
+        : _cards.isEmpty
+        ? labels.noCharacters
+        : snapshot.feedbackLabel(labels);
+    fitText(_status, status, width - inset * 2);
+    _status.position = Vector2(bounds.center.dx, top + header + 12);
+    final statusHeight = 32.0 * scale;
+    final footerHeight = 12.0 * scale;
+    final contentTop = top + header + statusHeight;
+    final contentHeight = math.max(
+      1.0,
+      height - header - statusHeight - footerHeight,
+    );
+    final columnsForWidth = math.max(
+      1,
+      ((width - inset * 2 + gap) / (GameMenuStyle.minimumShopCardWidth + gap))
+          .floor(),
+    );
+    final columns = _cards.isEmpty
+        ? 1
+        : math.min(
+            GameMenuStyle.maximumShopCardColumns,
+            math.min(_cards.length, columnsForWidth),
+          );
+    final rows = _cards.isEmpty ? 0 : (_cards.length / columns).ceil();
+    scrollContent
+      ..position = Vector2(left + inset, contentTop)
+      ..size = Vector2(width - inset * 2, contentHeight);
+    final rowHeight = rows == 0
+        ? 0.0
+        : math.max(
+            GameMenuStyle.minimumShopCardHeight * scale,
+            math.min(
+              contentHeight / rows,
+              GameMenuStyle.preferredShopCardHeight * scale,
+            ),
+          );
+    scrollContent.extent = rows == 0 ? 0 : rows * (rowHeight + gap) - gap;
+    scrollContent.scrollTo(scrollContent.offset);
+    final cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns;
+    final cardHeight = rowHeight;
     for (var index = 0; index < _cards.length; index++) {
       final card = _cards[index];
-      final column = index % columns;
-      final row = index ~/ columns;
-      final cardLeft = left + 16 * scale + column * (cardWidth + gap);
-      final cardTop = contentTop + row * (cardHeight + gap);
-      card
-        ..panel.size = Vector2(cardWidth, cardHeight)
-        ..panel.position = Vector2(cardLeft, cardTop);
-      final preview = card.preview;
-      if (preview != null) {
-        final previewSize = math.min(
-          cardWidth * GameMenuStyle.shopPreviewWidthRatio,
-          cardHeight * GameMenuStyle.shopPreviewHeightRatio,
-        );
-        preview
-          ..size = Vector2.all(previewSize)
-          ..position = Vector2(
-            cardLeft + cardWidth / 2,
-            cardTop + cardHeight * GameMenuStyle.shopPreviewCenterYRatio,
-          );
-      }
+      final local = index;
+      card.button.responsiveTextScale = scale;
+      card.panel.isVisible = true;
+      card.button.isVisible = true;
+      card.preview?.scale.setAll(1);
+      final x = (local % columns) * (cardWidth + gap);
+      final y = (local ~/ columns) * (cardHeight + gap);
+      final center = x + cardWidth / 2;
+      card.panel
+        ..size = Vector2(cardWidth, cardHeight)
+        ..position = Vector2(x, y);
+      final shortfall =
+          !_isOwned(card.character) && card.character.price > snapshot.gold;
+      final buttonHeight = math.max(
+        GameMenuStyle.actionHeight,
+        GameMenuStyle.actionHeight * scale,
+      );
+      final textGap = GameMenuStyle.actionGap * scale;
+      final nameSlot = 28 * scale;
+      final priceSlot = 24 * scale;
+      final hintSlot = shortfall ? 20 * scale : 0.0;
+      final artTop = GameMenuStyle.contentInset * scale / 2;
+      final previewHeight = math.max(
+        32 * scale,
+        cardHeight -
+            artTop -
+            nameSlot -
+            textGap -
+            priceSlot -
+            (shortfall ? hintSlot + textGap : 0) -
+            buttonHeight -
+            12 * scale,
+      );
+      card.preview
+        ?..size = Vector2.all(math.min(cardWidth * 0.72, previewHeight))
+        ..position = Vector2(center, y + artTop + previewHeight / 2);
       card.name.position = Vector2(
-        cardLeft + cardWidth / 2,
-        cardTop + cardHeight * GameMenuStyle.shopNameCenterYRatio,
+        center,
+        y + artTop + previewHeight + nameSlot / 2,
       );
-      final maxNameWidth = cardWidth - 12 * scale;
-      final preferredNameScale = AppTypography.bitmapScale(
-        AppTypography.titleMediumSize,
-        responsiveScale: scale,
+      fitText(card.name, card.character.name, cardWidth - 16 * scale);
+      final buttonTop = cardHeight - buttonHeight - 10 * scale;
+      final hintY = buttonTop - 8 * scale - hintSlot / 2;
+      final priceY = shortfall
+          ? hintY - hintSlot / 2 - textGap - priceSlot / 2
+          : buttonTop - 8 * scale - priceSlot / 2;
+      card.price.position = Vector2(center, y + priceY);
+      fitText(
+        card.price,
+        '${card.character.price} ${labels.gold}',
+        cardWidth - 16 * scale,
       );
-      final fittedNameScale = math.min(
-        preferredNameScale,
-        maxNameWidth / card.name.width,
-      );
-      card.name.scale = Vector2.all(
-        math.max(
-          AppTypography.minimumBitmapFontSize /
-              AppTypography.bitmapFontBaseSize,
-          fittedNameScale,
-        ),
-      );
-      final buttonWidth = math.min(150 * scale, cardWidth - 12 * scale);
-      final buttonHeight = math.min(
-        50 * scale,
-        cardHeight * GameMenuStyle.shopActionHeightRatio,
+      card.hint.position = Vector2(center, y + hintY);
+      fitText(
+        card.hint,
+        shortfall
+            ? labels.goldShortfall(card.character.price - snapshot.gold)
+            : '',
+        cardWidth - 16 * scale,
       );
       card.button
-        ..size = Vector2(buttonWidth, buttonHeight)
-        ..position = Vector2(
-          cardLeft + cardWidth / 2,
-          cardTop + cardHeight * GameMenuStyle.shopActionCenterYRatio,
+        ..size = Vector2(
+          math.min(176 * scale, cardWidth - 16 * scale),
+          buttonHeight,
         )
+        ..position = Vector2(center, y + buttonTop + buttonHeight / 2)
         ..anchor = Anchor.center;
     }
-    _emptyText
-      ..text = _cards.isEmpty ? _emptyMessage : ''
-      ..position = Vector2(bounds.center.dx, top + panelHeight * 0.58);
-  }
-
-  String get _emptyMessage {
-    if (snapshot.isLoading || snapshot.shopDataUnavailable) {
-      return '';
-    }
-    return labels.noCharacters;
   }
 }
 
@@ -186,12 +311,15 @@ class _ShopCard {
     this.panel,
     this.preview,
     this.name,
+    this.price,
+    this.hint,
     this.button,
+    this.owned,
   );
-
   final CharacterModel character;
   final AssetPanelComponent panel;
   final SpriteAnimationComponent? preview;
-  final TextComponent<SpriteFontRenderer> name;
+  final TextComponent<SpriteFontRenderer> name, price, hint;
   final AssetButtonComponent button;
+  final bool owned;
 }
