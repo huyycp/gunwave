@@ -1,8 +1,8 @@
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/models/character_model.dart';
 import 'package:gunwave/data/models/monster_model.dart';
-import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/views/game/combat/combatant.dart';
 import 'package:gunwave/views/game/combat/status_effect.dart';
 import 'package:gunwave/views/game/components/damage_number.dart';
@@ -105,6 +105,10 @@ void main() {
       await game.ready();
       expect(monster.healthBar.label, '0 / 25');
       expect(monster.healthBar.healthRatio, 0);
+      expect(monster.healthBar.width, GameHudStyle.healthWorldWidth);
+      expect(monster.healthBar.width, greaterThan(monster.hitbox.width));
+      expect(monster.healthBar.height, GameHudStyle.healthWorldHeight);
+      expect(monster.healthBar.position.y, lessThan(monster.hitbox.y));
       expect(game.world.children.whereType<DamageNumber>().single.text, '-25');
       expect(game.world.children.whereType<HitImpact>(), hasLength(1));
       expect(

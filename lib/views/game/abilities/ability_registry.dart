@@ -24,7 +24,9 @@ class AbilityRegistry {
     final factory = _factories[model.key];
     if (factory == null || model.cooldownMs <= 0) {
       _logger.warning(
-          'create', 'Unsupported ability or invalid cooldown: ${model.key}');
+        'create',
+        'Unsupported ability or invalid cooldown: ${model.key}',
+      );
       return null;
     }
     try {

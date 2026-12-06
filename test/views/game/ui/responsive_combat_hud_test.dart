@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/views/game/abilities/ability_visual_style.dart';
+import 'package:gunwave/views/game/combat/status_effect.dart';
 import 'package:gunwave/views/game/ui/components/ability_badge_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
+import 'package:gunwave/views/game/ui/components/asset_progress_bar_component.dart';
 import 'package:gunwave/views/game/ui/components/combat_hud_component.dart';
 
 import 'campaign_ui_test_support.dart';
@@ -30,6 +32,18 @@ void main() {
       onActivateAbility: () {},
     );
     await game.ensureAdd(hud);
+    hud.updateSnapshot(
+      const CombatHudSnapshot(
+        playerHealth: 80,
+        playerMaxHealth: 100,
+        abilityAvailable: true,
+        abilityStatus: 'Ready',
+        playerEffects: [
+          ActiveStatusEffect(key: 'bulwark', remaining: 8, isDebuff: false),
+          ActiveStatusEffect(key: 'hex_seal', remaining: 2, isDebuff: true),
+        ],
+      ),
+    );
 
     double? previousAbilityLabelScale;
     for (final size in [
@@ -40,21 +54,53 @@ void main() {
     ]) {
       hud.onGameResize(size);
       final healthPanel = hud.children.whereType<AssetPanelComponent>().first;
-      final roundPanel = hud.children
-          .whereType<AssetPanelComponent>()
-          .elementAt(1);
+      final healthText = hud.children
+          .whereType<TextComponent<SpriteFontRenderer>>()
+          .first;
+      final healthBar = hud.children
+          .whereType<AssetProgressBarComponent>()
+          .single;
       final abilityButton = hud.children.whereType<AssetButtonComponent>().last;
+      final pauseButton = hud.children.whereType<AssetButtonComponent>().first;
+      final hudTexts = hud.children
+          .whereType<TextComponent<SpriteFontRenderer>>();
+      final healthRect = healthPanel.toAbsoluteRect();
+      final effectsRect = hud.effectStrip.toAbsoluteRect();
+      final pauseRect = pauseButton.toAbsoluteRect();
       final abilityBadge = abilityButton.children
           .whereType<AbilityBadgeComponent>()
           .single;
-      final abilityLabel = abilityButton.children
-          .whereType<TextComponent<SpriteFontRenderer>>()
-          .single;
+      final abilityLabel = hud.abilityCountdown;
       expect(healthPanel.x, greaterThanOrEqualTo(24));
       expect(healthPanel.y, greaterThanOrEqualTo(12));
+      expect(healthBar.x, greaterThanOrEqualTo(healthPanel.x));
+      expect(healthBar.y, greaterThan(healthText.y));
+      expect(
+        healthBar.x + healthBar.width,
+        lessThanOrEqualTo(healthPanel.x + healthPanel.width),
+      );
+      expect(
+        healthBar.y + healthBar.height,
+        lessThanOrEqualTo(healthPanel.y + healthPanel.height),
+      );
       expect(
         healthPanel.x + healthPanel.width,
-        lessThanOrEqualTo(roundPanel.x),
+        lessThanOrEqualTo(pauseButton.x),
+      );
+      expect(healthRect.overlaps(pauseRect), isFalse);
+      expect(
+        hudTexts.any(
+          (text) => text.text.contains('Stage') || text.text.contains('Round'),
+        ),
+        isFalse,
+      );
+      expect(hud.effectStrip.visibleCount, greaterThan(0));
+      expect(effectsRect.overlaps(healthRect), isFalse);
+      expect(effectsRect.overlaps(pauseRect), isFalse);
+      expect(
+        effectsRect.left >= healthRect.right ||
+            effectsRect.top >= healthRect.bottom,
+        isTrue,
       );
       expect(
         abilityButton.x + abilityButton.width,
@@ -69,19 +115,18 @@ void main() {
       expect(abilityBadge.x, greaterThanOrEqualTo(0));
       expect(abilityBadge.y, greaterThanOrEqualTo(0));
       expect(
-        abilityBadge.x + abilityBadge.width,
+        abilityBadge.x + abilityBadge.width / 2,
         lessThanOrEqualTo(abilityButton.width),
       );
       expect(
-        abilityBadge.y + abilityBadge.height,
+        abilityBadge.y + abilityBadge.height / 2,
         lessThanOrEqualTo(abilityButton.height),
       );
-      final preferredScale = AppTypography.bitmapScale(
-        abilityButton.labelFontSize,
-        responsiveScale: abilityButton.responsiveTextScale,
-        minimumFontSize: GameHudStyle.minimumButtonLabelSize,
+      abilityLabel.text = '99s';
+      expect(
+        abilityLabel.width * abilityLabel.scale.x,
+        lessThanOrEqualTo(abilityButton.width - 8),
       );
-      expect(abilityLabel.scale.x, lessThanOrEqualTo(preferredScale + 0.001));
       expect(
         abilityLabel.scale.x,
         greaterThanOrEqualTo(
@@ -123,7 +168,7 @@ void main() {
       healthText.scale.x,
       closeTo(AppTypography.bitmapScale(AppTypography.bodyLargeSize), 0.001),
     );
-    expect(abilityButton.size, Vector2(120, 68));
-    expect(abilityButton.labelFontSize, AppTypography.headlineSmallSize);
+    expect(abilityButton.size, Vector2(72, 72));
+    expect(abilityButton.labelFontSize, GameHudStyle.prominentButtonLabelSize);
   });
 }

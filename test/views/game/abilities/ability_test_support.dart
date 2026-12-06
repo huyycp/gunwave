@@ -48,8 +48,10 @@ class FakeContext implements AbilityContext {
   @override
   Iterable<Combatant> targetsWithin(double radius) {
     lastRadius = radius;
-    return targets.where((t) =>
-        t.isAlive && t.combatCenter.distanceTo(caster.combatCenter) <= radius);
+    return targets.where(
+      (t) =>
+          t.isAlive && t.combatCenter.distanceTo(caster.combatCenter) <= radius,
+    );
   }
 
   @override
@@ -59,11 +61,11 @@ class FakeContext implements AbilityContext {
   }
 
   @override
-  void launchProjectile(
-          {required int damage,
-          required double range,
-          required bool piercing}) =>
-      projectiles.add((damage: damage, range: range, piercing: piercing));
+  void launchProjectile({
+    required int damage,
+    required double range,
+    required bool piercing,
+  }) => projectiles.add((damage: damage, range: range, piercing: piercing));
   @override
   void showFeedback({required double radius}) {}
 }

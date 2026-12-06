@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+
 import 'package:flame/components.dart';
 
 /// Sweeps a point against a rectangle so fast projectiles cannot tunnel.

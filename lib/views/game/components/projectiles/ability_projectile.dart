@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 import 'package:gunwave/data/constants/game/game_constants.dart';
@@ -10,19 +11,20 @@ import 'package:gunwave/views/game/gunwave.dart';
 
 /// A swept projectile that stops at walls and hits each monster at most once.
 class AbilityProjectile extends PositionComponent with HasGameRef<Gunwave> {
-  AbilityProjectile(
-      {required Vector2 origin,
-      required Vector2 direction,
-      required this.damage,
-      required this.range,
-      required this.piercing,
-      this.visualStyle = AbilityVisualStyle.flameBrand})
-      : direction = direction.normalized(),
-        super(
-            position: origin.clone(),
-            size: Vector2.all(radius * 2),
-            anchor: Anchor.center,
-            priority: 10);
+  AbilityProjectile({
+    required Vector2 origin,
+    required Vector2 direction,
+    required this.damage,
+    required this.range,
+    required this.piercing,
+    this.visualStyle = AbilityVisualStyle.flameBrand,
+  }) : direction = direction.normalized(),
+       super(
+         position: origin.clone(),
+         size: Vector2.all(radius * 2),
+         anchor: Anchor.center,
+         priority: 10,
+       );
 
   // Small collision radius keeps the bolt visible without filling narrow paths.
   static const double radius = 6;
@@ -44,26 +46,32 @@ class AbilityProjectile extends PositionComponent with HasGameRef<Gunwave> {
     final distance = math.min(speed * dt, range - _travelled);
     final start = position.clone();
     final end = start + direction * distance;
-    final swept =
-        Rect.fromPoints(start.toOffset(), end.toOffset()).inflate(radius);
+    final swept = Rect.fromPoints(
+      start.toOffset(),
+      end.toOffset(),
+    ).inflate(radius);
     double? wallHit;
     for (final wall in game.stage?.collisionGrid.query(swept) ?? {}) {
       final hit = ProjectileGeometry.entry(
-          start,
-          end,
-          Rect.fromLTWH(wall.x, wall.y, wall.width, wall.height)
-              .inflate(radius));
+        start,
+        end,
+        Rect.fromLTWH(wall.x, wall.y, wall.width, wall.height).inflate(radius),
+      );
       if (hit != null && (wallHit == null || hit < wallHit)) wallHit = hit;
     }
     final hits = <(double, Monster)>[];
     for (final monster in game.stage?.monsters ?? <Monster>[]) {
       if (!monster.isAlive || _hit.contains(monster)) continue;
       final hit = ProjectileGeometry.entry(
-          start,
-          end,
-          Rect.fromLTWH(monster.monsterX, monster.monsterY,
-                  monster.hitbox.width, monster.hitbox.height)
-              .inflate(radius));
+        start,
+        end,
+        Rect.fromLTWH(
+          monster.monsterX,
+          monster.monsterY,
+          monster.hitbox.width,
+          monster.hitbox.height,
+        ).inflate(radius),
+      );
       if (hit != null && (wallHit == null || hit < wallHit)) {
         hits.add((hit, monster));
       }
@@ -71,7 +79,14 @@ class AbilityProjectile extends PositionComponent with HasGameRef<Gunwave> {
     hits.sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, monster) in hits) {
       _hit.add(monster);
-      monster.takeDamage(Damage(damage, source: DamageSource.ability));
+      monster.takeDamage(
+        Damage(
+          damage,
+          source: DamageSource.ability,
+          origin: start,
+          group: this,
+        ),
+      );
       if (!piercing) {
         _finished = true;
         removeFromParent();
@@ -96,8 +111,13 @@ class AbilityProjectile extends PositionComponent with HasGameRef<Gunwave> {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round;
-      canvas.drawArc(Rect.fromCircle(center: Offset.zero, radius: radius * 1.5),
-          -math.pi / 2, math.pi, false, _paint);
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: radius * 1.5),
+        -math.pi / 2,
+        math.pi,
+        false,
+        _paint,
+      );
       _paint.color = visualStyle.color.withValues(alpha: .5);
       canvas.drawLine(const Offset(-radius * 3, 0), Offset.zero, _paint);
     } else {

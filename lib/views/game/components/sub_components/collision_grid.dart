@@ -10,12 +10,16 @@ class CollisionGrid {
   final Map<(int, int), Set<CollisionComponent>> _cells = {};
 
   void add(CollisionComponent component) {
-    for (var x = _cell(component.x);
-        x <= _cell(component.x + component.width);
-        x++) {
-      for (var y = _cell(component.y);
-          y <= _cell(component.y + component.height);
-          y++) {
+    for (
+      var x = _cell(component.x);
+      x <= _cell(component.x + component.width);
+      x++
+    ) {
+      for (
+        var y = _cell(component.y);
+        y <= _cell(component.y + component.height);
+        y++
+      ) {
         _cells.putIfAbsent((x, y), () => <CollisionComponent>{}).add(component);
       }
     }

@@ -1,12 +1,12 @@
 import 'dart:ui';
 import 'dart:math' as math;
 
-import 'package:gunwave/views/game/components/damage_number.dart';
-import 'package:gunwave/views/game/components/hit_impact.dart';
+import 'package:gunwave/views/game/combat/combat_feedback_controller.dart';
 
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:gunwave/data/constants/game/game_constants.dart';
+import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/constants/game/game_monster.dart';
 import 'package:gunwave/data/models/monster_model.dart';
 import 'package:gunwave/views/game/combat/combatant.dart';
@@ -99,8 +99,12 @@ class Monster extends SpriteAnimationGroupComponent
   late final healthBar = HealthBar(
     maxHealth: maxHealth,
     currentHealth: hp,
-    width: hitbox.width,
-    position: Vector2(hitbox.x + hitbox.width / 2, hitbox.y - 10),
+    width: GameHudStyle.healthWorldWidth,
+    // Above the visible heads within padded Tiny Swords source frames.
+    position: Vector2(
+      hitbox.x + hitbox.width / 2,
+      monster.monster?.isBarrel == true ? 44 : 48,
+    ),
   );
 
   double get monsterX =>
@@ -123,6 +127,7 @@ class Monster extends SpriteAnimationGroupComponent
 
   @override
   void update(double dt) {
+    _hitReaction.update(dt);
     accoumulatedTime += dt;
     while (accoumulatedTime > GameConstants.refreshRate) {
       effects.update(GameConstants.refreshRate);
@@ -335,6 +340,19 @@ class Monster extends SpriteAnimationGroupComponent
     _hurtCooldown = getHitRefreshTime / 1000;
   }
 
+  final _hitReaction = CombatHitReaction();
+
+  @override
+  void render(Canvas canvas) {
+    final host = findGame();
+    _hitReaction.render(
+      canvas,
+      paint,
+      reduceMotion: host is Gunwave && host.reduceMotion,
+      drawBody: () => super.render(canvas),
+    );
+  }
+
   @override
   bool takeDamage(Damage damage) {
     if (isDead || _hurtCooldown > 0) return false;
@@ -342,12 +360,22 @@ class Monster extends SpriteAnimationGroupComponent
     if (amount <= 0) return false;
     final previous = hp;
     hp = (hp - amount).clamp(0, maxHealth);
-    DamageNumber.show(parent, combatCenter, previous - hp, player: false);
-    HitImpact.show(
+    CombatImpact.show(
       parent,
-      combatCenter,
+      CombatImpact(
+        damage: damage,
+        amount: previous - hp,
+        position: combatCenter,
+        player: false,
+        lethal: hp == 0,
+      ),
       width: hitbox.width,
       height: hitbox.height,
+    );
+    _hitReaction.trigger(
+      origin: damage.origin,
+      targetCenter: combatCenter,
+      scaleX: scale.x,
     );
     healthBar.updateHealth(hp);
     setInvincible();

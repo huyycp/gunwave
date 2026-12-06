@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:gunwave/data/constants/game/game_constants.dart';
 import 'package:gunwave/data/models/ability_model.dart';
@@ -23,15 +24,21 @@ abstract class BulwarkAbility extends Ability with _$BulwarkAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory BulwarkAbility.fromDefinition(AbilityModel model) {
     return BulwarkAbility(
-        definition: model,
-        reduction: AbilityParameters(model).number('damage_reduction', max: 1),
-        duration: AbilityParameters(model).duration);
+      definition: model,
+      reduction: AbilityParameters(model).number('damage_reduction', max: 1),
+      duration: AbilityParameters(model).duration,
+    );
   }
 
   @override
   bool activate(AbilityContext context) {
-    context.caster.effects.add(StatusEffect(
-        key: definition.key, duration: duration, damageReduction: reduction));
+    context.caster.effects.add(
+      StatusEffect(
+        key: definition.key,
+        duration: duration,
+        damageReduction: reduction,
+      ),
+    );
     return true;
   }
 }
@@ -50,16 +57,25 @@ abstract class PowerBreakAbility extends Ability with _$PowerBreakAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory PowerBreakAbility.fromDefinition(AbilityModel model) {
     return PowerBreakAbility(
-        definition: model,
-        count: AbilityParameters(model).positiveInt('attack_count'),
-        multiplier: AbilityParameters(model).number('damage_multiplier',
-            min: 1, max: AbilityParameters.maxDamageMultiplier));
+      definition: model,
+      count: AbilityParameters(model).positiveInt('attack_count'),
+      multiplier: AbilityParameters(model).number(
+        'damage_multiplier',
+        min: 1,
+        max: AbilityParameters.maxDamageMultiplier,
+      ),
+    );
   }
 
   @override
   bool activate(AbilityContext context) {
-    context.caster.effects.add(StatusEffect(
-        key: definition.key, charges: count, damageMultiplier: multiplier));
+    context.caster.effects.add(
+      StatusEffect(
+        key: definition.key,
+        charges: count,
+        damageMultiplier: multiplier,
+      ),
+    );
     return true;
   }
 }
@@ -79,28 +95,41 @@ abstract class ThunderCrashAbility extends Ability with _$ThunderCrashAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory ThunderCrashAbility.fromDefinition(AbilityModel model) {
     return ThunderCrashAbility(
-        definition: model,
-        radius: AbilityParameters(model).number('radius_tiles',
-                min: AbilityParameters.minPositive,
-                max: AbilityParameters.maxRangeTiles) *
-            GameConstants.tileSize,
-        multiplier: AbilityParameters(model).number('damage_multiplier',
+      definition: model,
+      radius:
+          AbilityParameters(model).number(
+            'radius_tiles',
             min: AbilityParameters.minPositive,
-            max: AbilityParameters.maxDamageMultiplier),
-        stun: AbilityParameters(model).positiveInt('stun_ms') / 1000);
+            max: AbilityParameters.maxRangeTiles,
+          ) *
+          GameConstants.tileSize,
+      multiplier: AbilityParameters(model).number(
+        'damage_multiplier',
+        min: AbilityParameters.minPositive,
+        max: AbilityParameters.maxDamageMultiplier,
+      ),
+      stun: AbilityParameters(model).positiveInt('stun_ms') / 1000,
+    );
   }
 
   @override
   double get feedbackRadius => radius;
   @override
   bool activate(AbilityContext context) {
+    final impactGroup = Object();
     for (final target in context.targetsWithin(radius)) {
-      target.takeDamage(Damage(
+      target.takeDamage(
+        Damage(
           (context.caster.attackPower * multiplier).round(),
-          source: DamageSource.ability));
+          source: DamageSource.ability,
+          origin: context.caster.combatCenter,
+          group: impactGroup,
+        ),
+      );
       if (target.isAlive) {
         target.effects.add(
-            StatusEffect(key: definition.key, duration: stun, stunned: true));
+          StatusEffect(key: definition.key, duration: stun, stunned: true),
+        );
       }
     }
     return true;
@@ -123,26 +152,34 @@ abstract class RiftSlashAbility extends Ability with _$RiftSlashAbility {
   factory RiftSlashAbility.fromDefinition(AbilityModel model) {
     if (model.parameters['pierces'] is! bool) {
       throw const FormatException(
-          'Rift slash requires a boolean pierces parameter');
+        'Rift slash requires a boolean pierces parameter',
+      );
     }
     return RiftSlashAbility(
-        definition: model,
-        range: AbilityParameters(model).number('range_tiles',
-                min: AbilityParameters.minPositive,
-                max: AbilityParameters.maxRangeTiles) *
-            GameConstants.tileSize,
-        multiplier: AbilityParameters(model).number('damage_multiplier',
+      definition: model,
+      range:
+          AbilityParameters(model).number(
+            'range_tiles',
             min: AbilityParameters.minPositive,
-            max: AbilityParameters.maxDamageMultiplier),
-        piercing: model.parameters['pierces'] as bool);
+            max: AbilityParameters.maxRangeTiles,
+          ) *
+          GameConstants.tileSize,
+      multiplier: AbilityParameters(model).number(
+        'damage_multiplier',
+        min: AbilityParameters.minPositive,
+        max: AbilityParameters.maxDamageMultiplier,
+      ),
+      piercing: model.parameters['pierces'] as bool,
+    );
   }
 
   @override
   bool activate(AbilityContext context) {
     context.launchProjectile(
-        damage: (context.caster.attackPower * multiplier).round(),
-        range: range,
-        piercing: piercing);
+      damage: (context.caster.attackPower * multiplier).round(),
+      range: range,
+      piercing: piercing,
+    );
     return true;
   }
 }
@@ -160,16 +197,21 @@ abstract class FirstAidAbility extends Ability with _$FirstAidAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory FirstAidAbility.fromDefinition(AbilityModel model) {
     return FirstAidAbility(
-        definition: model,
-        fraction: AbilityParameters(model).number('heal_max_hp_fraction',
-            min: AbilityParameters.minPositive, max: 1));
+      definition: model,
+      fraction: AbilityParameters(model).number(
+        'heal_max_hp_fraction',
+        min: AbilityParameters.minPositive,
+        max: 1,
+      ),
+    );
   }
 
   @override
   bool activate(AbilityContext context) {
     if (context.caster.health >= context.caster.maxHealth) return false;
-    context.caster
-        .heal(math.max(1, (context.caster.maxHealth * fraction).round()));
+    context.caster.heal(
+      math.max(1, (context.caster.maxHealth * fraction).round()),
+    );
     return true;
   }
 }
@@ -188,22 +230,29 @@ abstract class FlameBrandAbility extends Ability with _$FlameBrandAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory FlameBrandAbility.fromDefinition(AbilityModel model) {
     return FlameBrandAbility(
-        definition: model,
-        range: AbilityParameters(model).number('range_tiles',
-                min: AbilityParameters.minPositive,
-                max: AbilityParameters.maxRangeTiles) *
-            GameConstants.tileSize,
-        multiplier: AbilityParameters(model).number('damage_multiplier',
+      definition: model,
+      range:
+          AbilityParameters(model).number(
+            'range_tiles',
             min: AbilityParameters.minPositive,
-            max: AbilityParameters.maxDamageMultiplier));
+            max: AbilityParameters.maxRangeTiles,
+          ) *
+          GameConstants.tileSize,
+      multiplier: AbilityParameters(model).number(
+        'damage_multiplier',
+        min: AbilityParameters.minPositive,
+        max: AbilityParameters.maxDamageMultiplier,
+      ),
+    );
   }
 
   @override
   bool activate(AbilityContext context) {
     context.launchProjectile(
-        damage: (context.caster.attackPower * multiplier).round(),
-        range: range,
-        piercing: false);
+      damage: (context.caster.attackPower * multiplier).round(),
+      range: range,
+      piercing: false,
+    );
     return true;
   }
 }
@@ -222,12 +271,16 @@ abstract class QuickstepAbility extends Ability with _$QuickstepAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory QuickstepAbility.fromDefinition(AbilityModel model) {
     return QuickstepAbility(
-        definition: model,
-        distance: AbilityParameters(model).number('dash_tiles',
-                min: AbilityParameters.minPositive,
-                max: AbilityParameters.maxRangeTiles) *
-            GameConstants.tileSize,
-        duration: AbilityParameters(model).duration);
+      definition: model,
+      distance:
+          AbilityParameters(model).number(
+            'dash_tiles',
+            min: AbilityParameters.minPositive,
+            max: AbilityParameters.maxRangeTiles,
+          ) *
+          GameConstants.tileSize,
+      duration: AbilityParameters(model).duration,
+    );
   }
 
   @override
@@ -251,19 +304,23 @@ abstract class HexSealAbility extends Ability with _$HexSealAbility {
   /// Validates remote tuning values before creating an immutable ability.
   factory HexSealAbility.fromDefinition(AbilityModel model) {
     return HexSealAbility(
-        definition: model,
-        moveReduction: AbilityParameters(model)
-            .number('move_speed_reduction', max: AbilityParameters.maxSlow),
-        attackReduction: AbilityParameters(model)
-            .number('attack_speed_reduction', max: AbilityParameters.maxSlow),
-        duration: AbilityParameters(model).duration,
-        // Legacy definitions without range_tiles target within four tiles.
-        range: (model.parameters.containsKey('range_tiles')
-                ? AbilityParameters(model).number('range_tiles',
-                    min: AbilityParameters.minPositive,
-                    max: AbilityParameters.maxRangeTiles)
-                : 4) *
-            GameConstants.tileSize);
+      definition: model,
+      moveReduction: AbilityParameters(model)
+          .number('move_speed_reduction', max: AbilityParameters.maxSlow),
+      attackReduction: AbilityParameters(model)
+          .number('attack_speed_reduction', max: AbilityParameters.maxSlow),
+      duration: AbilityParameters(model).duration,
+      // Legacy definitions without range_tiles target within four tiles.
+      range:
+          (model.parameters.containsKey('range_tiles')
+              ? AbilityParameters(model).number(
+                  'range_tiles',
+                  min: AbilityParameters.minPositive,
+                  max: AbilityParameters.maxRangeTiles,
+                )
+              : 4) *
+          GameConstants.tileSize,
+    );
   }
 
   @override
@@ -271,19 +328,23 @@ abstract class HexSealAbility extends Ability with _$HexSealAbility {
     Combatant? closest;
     var closestDistance = double.infinity;
     for (final target in context.targetsWithin(range)) {
-      final distance =
-          target.combatCenter.distanceToSquared(context.caster.combatCenter);
+      final distance = target.combatCenter.distanceToSquared(
+        context.caster.combatCenter,
+      );
       if (distance < closestDistance) {
         closest = target;
         closestDistance = distance;
       }
     }
     if (closest == null) return false;
-    closest.effects.add(StatusEffect(
+    closest.effects.add(
+      StatusEffect(
         key: definition.key,
         duration: duration,
         moveSpeedMultiplier: 1 - moveReduction,
-        attackSpeedMultiplier: 1 - attackReduction));
+        attackSpeedMultiplier: 1 - attackReduction,
+      ),
+    );
     return true;
   }
 }

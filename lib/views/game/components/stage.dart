@@ -1,3 +1,5 @@
+import 'package:gunwave/views/game/components/sub_components/terrain_collision_builder.dart';
+
 import 'dart:async';
 
 import 'package:flame/components.dart';
@@ -27,11 +29,13 @@ class Stage extends World with HasGameRef<Gunwave> {
   Stage({
     required this.campaignStage,
     required this.character,
+    this.roundId,
     required this.onStageCompleted,
   });
 
   final CampaignStageModel campaignStage;
   final Character character;
+  final String? roundId;
   final void Function(bool) onStageCompleted;
 
   /// Load world map
@@ -175,6 +179,19 @@ class Stage extends World with HasGameRef<Gunwave> {
       collisionComponents.add(component);
       collisionGrid.add(component);
     }
+    // Cliff seams are solid from above and below. Stair tiles leave the
+    // corresponding seams open; existing authored walls still apply.
+    for (final rect in TerrainCollisionBuilder.build(
+      component.tileMap.map,
+      tileSize: GameConstants.tileSize,
+    )) {
+      final wall = CollisionComponent(
+        position: Vector2(rect.left, rect.top),
+        size: Vector2(rect.width, rect.height),
+      );
+      collisionComponents.add(wall);
+      collisionGrid.add(wall);
+    }
     addAll(collisionComponents);
     character.collisionGrid = collisionGrid;
     for (final monster in monsters) {
@@ -204,7 +221,14 @@ class Stage extends World with HasGameRef<Gunwave> {
     }
 
     roundDirector = RoundDirector(
-      rounds: stage.rounds,
+      rounds: roundId == null
+          ? stage.rounds
+          : [
+              stage.rounds.firstWhere(
+                (r) => r.id == roundId,
+                orElse: () => throw StateError('Unknown round $roundId'),
+              ),
+            ],
       onRoundStarted: _spawnCampaignRound,
       onStageCompleted: () => _finishCampaign(true),
     )..start();

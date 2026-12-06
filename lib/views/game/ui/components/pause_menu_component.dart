@@ -1,12 +1,13 @@
 import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
 import 'package:flame/text.dart';
 import 'package:flutter/painting.dart' show EdgeInsets;
 import 'package:gunwave/data/constants/game/game_button.dart';
+import 'package:gunwave/data/constants/game/game_color.dart';
 import 'package:gunwave/data/constants/game/game_hud_style.dart';
-import 'package:gunwave/data/constants/game/game_ui.dart';
 import 'package:gunwave/theme/app_typography.dart';
 import 'package:gunwave/views/game/ui/bitmap_font.dart';
 import 'package:gunwave/views/game/ui/campaign_ui_labels.dart';
@@ -14,6 +15,7 @@ import 'package:gunwave/views/game/ui/components/asset_button_component.dart';
 import 'package:gunwave/views/game/ui/components/asset_panel_component.dart';
 import 'package:gunwave/views/game/ui/components/tap_shield_component.dart';
 import 'package:gunwave/views/game/ui/responsive_ui_layout.dart';
+import 'package:gunwave/views/game/ui/tiny_swords_sprites.dart';
 
 /// Asset-rendered pause and exit-confirmation screen for solo campaign runs.
 class PauseMenuComponent extends PositionComponent {
@@ -48,7 +50,7 @@ class PauseMenuComponent extends PositionComponent {
   static const double _panelWidth = 440;
   static const double _panelHeight = 250;
 
-  final EdgeInsets safeAreaInsets;
+  EdgeInsets safeAreaInsets;
   final RectangleComponent _backdrop;
   final TapShieldComponent _inputShield;
   final AssetPanelComponent _panel;
@@ -65,9 +67,10 @@ class PauseMenuComponent extends PositionComponent {
     required VoidCallback onResume,
     required VoidCallback onExitConfirmed,
   }) async {
-    final font = await UiBitmapFont.load(images);
-    final panelImage = await images.load(
-      _cachePath(images, GameUiAssets.panel.path),
+    final font = await UiBitmapFont.load(images, color: GameColors.paperInk);
+    final panelSprite = await TinySwordsSprites.panel(
+      images,
+      TinySwordsSprites.paper,
     );
     final backdrop = RectangleComponent(
       paint: Paint()..color = const Color(0xAA080C12),
@@ -75,12 +78,12 @@ class PauseMenuComponent extends PositionComponent {
     );
     final inputShield = TapShieldComponent(priority: 1);
     final panel = AssetPanelComponent(
-      sprite: Sprite(panelImage),
+      sprite: panelSprite,
       size: Vector2(_panelWidth, _panelHeight),
     );
     final title = TextComponent<SpriteFontRenderer>(
       text: labels.paused,
-      textRenderer: font,
+      textRenderer: font.withColor(GameColors.headingInk),
       anchor: Anchor.center,
     );
     final confirmation = TextComponent<SpriteFontRenderer>(
@@ -101,7 +104,7 @@ class PauseMenuComponent extends PositionComponent {
     final exitButton =
         await AssetButtonComponent.load(
             images,
-            buttonSize: GameButtonSize.medium,
+            buttonSize: GameButtonSize.largeBoss,
             size: Vector2(176, 64),
             label: labels.exitStage,
             labelRenderer: font,
@@ -121,6 +124,12 @@ class PauseMenuComponent extends PositionComponent {
     );
   }
 
+  void updateSafeAreaInsets(EdgeInsets value) {
+    if (value == safeAreaInsets) return;
+    safeAreaInsets = value;
+    if (size.x > 0 && size.y > 0) onGameResize(size.clone());
+  }
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
@@ -136,7 +145,10 @@ class PauseMenuComponent extends PositionComponent {
     final panelWidth = (bounds.width - GameHudStyle.edge * 4)
         .clamp(0.0, _panelWidth * scale)
         .toDouble();
-    final panelHeight = _panelHeight * scale;
+    final panelHeight = math.min(
+      bounds.height - 16,
+      math.max(240.0, _panelHeight * scale),
+    );
     final panelLeft = bounds.left + (bounds.width - panelWidth) / 2;
     final panelTop = bounds.top + (bounds.height - panelHeight) / 2;
     _backdrop.size = size;
@@ -174,8 +186,16 @@ class PauseMenuComponent extends PositionComponent {
           responsiveScale: scale,
         ),
       );
+    final confirmationScale = _confirmation.scale.x;
+    _confirmation.text = (_confirmation.textRenderer as UiBitmapFontRenderer)
+        .wrap(
+          _confirmation.text.replaceAll('\n', ' '),
+          (panelWidth - 32) / confirmationScale,
+        );
+    _confirmation.position.y =
+        panelTop + 84 * scale + _confirmation.height * confirmationScale / 2;
     final buttonWidth = (panelWidth - 54 * scale) / 2;
-    final buttonHeight = 60 * scale;
+    final buttonHeight = math.max(GameHudStyle.minimumTouchSize, 60 * scale);
     final buttonY = panelTop + panelHeight - buttonHeight - 24 * scale;
     _resumeButton
       ..size = Vector2(buttonWidth, buttonHeight)
@@ -188,8 +208,3 @@ class PauseMenuComponent extends PositionComponent {
       );
   }
 }
-
-String _cachePath(Images images, String assetPath) =>
-    assetPath.startsWith(images.prefix)
-    ? assetPath.substring(images.prefix.length)
-    : assetPath;

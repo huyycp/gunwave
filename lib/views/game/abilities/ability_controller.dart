@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:gunwave/data/constants/game/game_constants.dart';
 import 'package:gunwave/views/game/abilities/ability.dart';
@@ -59,12 +60,14 @@ class AbilityController extends ChangeNotifier {
   }
 
   void _publish() {
+    final active = activeRemaining;
+    final chargeCount = charges;
     final hud = (
       cooldownRemaining.ceil(),
-      activeRemaining.ceil(),
-      charges,
+      active.ceil(),
+      chargeCount,
       canActivate,
-      isUsing,
+      _feedbackRemaining > 0 || active > 0 || (chargeCount ?? 0) > 0,
     );
     if (hud == _lastHud) return;
     _lastHud = hud;

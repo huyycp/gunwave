@@ -6,9 +6,11 @@ enum DamageSource { melee, monster, fire, ability }
 
 /// An immutable damage request resolved by its recipient.
 class Damage {
-  const Damage(this.amount, {required this.source});
+  const Damage(this.amount, {required this.source, this.origin, this.group});
   final int amount;
   final DamageSource source;
+  final Vector2? origin;
+  final Object? group;
 }
 
 /// The shared combat surface used by characters, monsters and abilities.

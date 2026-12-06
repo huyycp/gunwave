@@ -224,5 +224,7 @@ class InputGame implements Gunwave {
   @override
   bool activateAbility() => abilities.activate();
   @override
+  void onAttackSwing() {}
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

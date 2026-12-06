@@ -22,6 +22,7 @@
   "rewards": "Rewards",
   "reset": "Reset",
   "owned": "Owned",
+  "buy": "Buy",
   "statusPoint": "Status Point:",
   "statusBoard": "Status Board",
   "healthPoints": "HP",
@@ -36,8 +37,12 @@
   "roundLabel": "Round {round} / {total}",
   "@roundLabel": {
     "placeholders": {
-      "round": { "type": "int" },
-      "total": { "type": "int" }
+      "round": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "boss": "Boss",
@@ -46,11 +51,19 @@
   "abilityReady": "Ready",
   "abilityCooldownHud": "CD {seconds}s",
   "@abilityCooldownHud": {
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "abilityActiveHud": "Active {seconds}s",
   "@abilityActiveHud": {
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "campaign": "Campaign",
   "continueCampaign": "Continue",
@@ -59,9 +72,21 @@
   "stageBriefing": "Stage Briefing",
   "heroLoadout": "Hero Loadout",
   "stageNumber": "Stage {number}",
-  "@stageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "@stageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "roundNumber": "Round {number}",
-  "@roundNumber": {"placeholders": {"number": {"type": "int"}}},
+  "@roundNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "forestOutskirts": "Forest Outskirts",
   "available": "Available",
   "locked": "Locked",
@@ -73,7 +98,81 @@
   "noCampaignStages": "No campaign stages available",
   "shopUnavailable": "Shop is unavailable right now",
   "roundsCount": "{count} rounds",
-  "@roundsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@roundsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "campaignRewardsAlreadyClaimed": "First-clear rewards already claimed",
-  "campaignProgressSaveFailed": "Progress could not be saved; rewards were not granted"
+  "campaignProgressSaveFailed": "Progress could not be saved; rewards were not granted",
+  "previousPage": "Previous",
+  "nextPage": "Next",
+  "pagePosition": "{current} / {total}",
+  "goldShortfall": "Need {amount} more gold",
+  "purchaseSucceeded": "Hero recruited",
+  "purchaseFailed": "Purchase failed. Please try again.",
+  "upgradeSucceeded": "Stat upgraded",
+  "upgradeFailed": "Upgrade failed. Please try again.",
+  "gestureCameraHint": "Gesture controls require camera access.",
+  "@pagePosition": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@goldShortfall": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraShake": "Shake",
+  "hitPause": "Hit pause",
+  "haptics": "Vibration",
+  "sfx": "SFX",
+  "feedbackOff": "Off",
+  "feedbackOn": "On",
+  "feedbackLow": "Low",
+  "feedbackNormal": "Normal",
+  "startRound": "Start Round",
+  "clearRoundFirst": "Clear Round {number} first",
+  "@clearRoundFirst": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "abilityChargesCount": "{count} charges",
+  "@abilityChargesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "abilityDurationSeconds": "{seconds}s duration",
+  "@abilityDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "abilityCooldownSecondsLabel": "{seconds}s CD",
+  "@abilityCooldownSecondsLabel": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "abilityBlocked": "Blocked"
 }

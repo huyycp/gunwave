@@ -1,3 +1,17 @@
+/// Immutable view of one actor's live modifier for presentation.
+class ActiveStatusEffect {
+  const ActiveStatusEffect({
+    required this.key,
+    this.remaining,
+    this.charges,
+    required this.isDebuff,
+  });
+  final String key;
+  final double? remaining;
+  final int? charges;
+  final bool isDebuff;
+}
+
 /// A temporary combat modifier; adding the same key refreshes its state.
 class StatusEffect {
   StatusEffect({
@@ -29,6 +43,48 @@ class StatusEffect {
 class StatusEffectController {
   final Map<String, StatusEffect> _effects = {};
 
+  List<ActiveStatusEffect> get activeEffects => List.unmodifiable(
+    [
+      for (final e in _effects.values.where((e) => !e.expired))
+        ActiveStatusEffect(
+          key: e.key,
+          remaining: e.duration,
+          charges: e.charges,
+          isDebuff: _isDebuff(e),
+        ),
+    ]..sort((a, b) => a.key.compareTo(b.key)),
+  );
+
+  List<ActiveStatusEffect> _displayEffects = const [];
+
+  /// Cached presentation values, refreshed only when a visible second,
+  /// charge count, or effect identity changes.
+  List<ActiveStatusEffect> get displayEffects {
+    var liveCount = 0;
+    for (final effect in _effects.values) {
+      if (!effect.expired) liveCount++;
+    }
+    if (liveCount == _displayEffects.length &&
+        _displayEffects.every((view) {
+          final effect = _effects[view.key];
+          return effect != null &&
+              !effect.expired &&
+              effect.duration?.ceil() == view.remaining?.ceil() &&
+              effect.charges == view.charges &&
+              _isDebuff(effect) == view.isDebuff;
+        })) {
+      return _displayEffects;
+    }
+    _displayEffects = activeEffects;
+    return _displayEffects;
+  }
+
+  bool _isDebuff(StatusEffect effect) =>
+      effect.stunned ||
+      effect.damageMultiplier < 1 ||
+      effect.moveSpeedMultiplier < 1 ||
+      effect.attackSpeedMultiplier < 1;
+
   bool get isStunned => _effects.values.any((e) => e.stunned);
   bool get isInvulnerable => _effects.values.any((e) => e.invulnerable);
   double get moveSpeedMultiplier =>
@@ -47,7 +103,9 @@ class StatusEffectController {
   int incomingDamage(int amount) {
     if (amount <= 0 || isInvulnerable) return 0;
     final multiplier = _effects.values.fold<double>(
-        1, (value, e) => value * (1 - e.damageReduction.clamp(0, 1)));
+      1,
+      (value, e) => value * (1 - e.damageReduction.clamp(0, 1)),
+    );
     return (amount * multiplier).round();
   }
 

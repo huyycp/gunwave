@@ -2,7 +2,6 @@ import 'package:gunwave/views/game/ui/campaign_ui_labels.dart';
 
 CampaignUiLabels testCampaignUiLabels() => CampaignUiLabels(
   health: 'HP',
-  boss: 'Boss',
   specialAbility: 'Special',
   ready: 'Ready',
   paused: 'Paused',
@@ -22,5 +21,4 @@ CampaignUiLabels testCampaignUiLabels() => CampaignUiLabels(
   gestureInputUnavailable: 'Gesture input unavailable',
   abilityCooldown: (seconds) => 'Ready in ${seconds}s',
   abilityActive: (seconds) => 'Active ${seconds}s',
-  roundProgress: (round, total) => 'Round $round / $total',
 );

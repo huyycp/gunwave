@@ -5,7 +5,6 @@
 class CampaignUiLabels {
   const CampaignUiLabels({
     required this.health,
-    required this.boss,
     required this.specialAbility,
     required this.ready,
     required this.paused,
@@ -25,11 +24,10 @@ class CampaignUiLabels {
     required this.gestureInputUnavailable,
     required this.abilityCooldown,
     required this.abilityActive,
-    required this.roundProgress,
+    this.abilityBlocked = 'Blocked',
   });
 
   final String health;
-  final String boss;
   final String specialAbility;
   final String ready;
   final String paused;
@@ -47,7 +45,7 @@ class CampaignUiLabels {
   final String keyboardGuide;
   final String keyboardAbilityGuide;
   final String gestureInputUnavailable;
+  final String abilityBlocked;
   final String Function(int seconds) abilityCooldown;
   final String Function(int seconds) abilityActive;
-  final String Function(int round, int total) roundProgress;
 }

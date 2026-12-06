@@ -6,7 +6,8 @@ import 'package:gunwave/data/constants/game/game_effect.dart';
 import 'package:gunwave/views/game/components/character.dart';
 import 'package:gunwave/views/game/gunwave.dart';
 
-class Trap extends SpriteAnimationComponent with HasGameRef<Gunwave>, CollisionCallbacks {
+class Trap extends SpriteAnimationComponent
+    with HasGameRef<Gunwave>, CollisionCallbacks {
   Trap({
     required this.trap,
     required super.position,
@@ -19,7 +20,7 @@ class Trap extends SpriteAnimationComponent with HasGameRef<Gunwave>, CollisionC
   // if true, trap will be visible when triggered
   // if false, trap will always be visible
   final bool isVisibleOnTriggered;
-  
+
   late final SpriteAnimation idleAni;
 
   double stepTime = 0.08;
@@ -48,7 +49,7 @@ class Trap extends SpriteAnimationComponent with HasGameRef<Gunwave>, CollisionC
       ),
     );
 
-    add(hitbox);    
+    add(hitbox);
 
     if (isVisibleOnTriggered) opacity = 0;
 
@@ -64,5 +65,4 @@ class Trap extends SpriteAnimationComponent with HasGameRef<Gunwave>, CollisionC
     }
     super.onCollision(intersectionPoints, other);
   }
-
 }

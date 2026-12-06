@@ -1,3 +1,5 @@
+import 'package:gunwave/data/models/combat_feedback_preferences.dart';
+
 import 'dart:async';
 
 import 'package:flame/game.dart';
@@ -8,16 +10,19 @@ import 'package:gunwave/data/models/campaign_progress_model.dart';
 import 'package:gunwave/data/models/campaign_stage_model.dart';
 import 'package:gunwave/data/models/character_model.dart';
 import 'package:gunwave/data/models/reward_model.dart';
-import 'package:gunwave/localization/build_context_l10n.dart';
 import 'package:gunwave/l10n/app_localizations.dart';
+import 'package:gunwave/localization/build_context_l10n.dart';
 import 'package:gunwave/views/game/game_view_model.dart';
 import 'package:gunwave/views/game/gunwave.dart';
 import 'package:gunwave/views/game/ui/campaign_ui_labels.dart';
+import 'package:gunwave/views/game/ui/tiny_swords_mouse_region.dart';
 import 'package:gunwave/widgets/base/base_view.dart';
 
 class GameView extends BaseView {
   const GameView({
     required this.campaignStage,
+    this.roundId,
+    this.feedbackPreferences = const CombatFeedbackPreferences(),
     required this.character,
     required this.playMode,
     required this.onCampaignStageCompleted,
@@ -27,6 +32,8 @@ class GameView extends BaseView {
   });
 
   final CampaignStageModel campaignStage;
+  final String? roundId;
+  final CombatFeedbackPreferences feedbackPreferences;
   final CharacterModel character;
   final GamePlayMode playMode;
   final Future<CampaignStageCompletion> Function(CampaignStageModel stage)
@@ -47,6 +54,9 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
   late final Gunwave _gunwave = Gunwave(
     ref,
     campaignStage: widget.campaignStage,
+    roundId: widget.roundId,
+    reduceMotion: MediaQuery.disableAnimationsOf(context),
+    feedbackPreferences: widget.feedbackPreferences,
     playMode: widget.playMode,
     gameCharacters: widget.character,
     campaignUiLabels: _buildCampaignUiLabels(),
@@ -91,6 +101,7 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
   @override
   Widget getView() {
     ref.watch(gameViewModel);
+    _gunwave.updateSafeAreaInsets(MediaQuery.paddingOf(context));
     _gunwave.controlsBlocked = _isCampaignPaused || _isCompletingStage;
     return PopScope(
       canPop: _allowExit || _isCompletingStage,
@@ -99,7 +110,9 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: GameWidget(game: _gunwave, focusNode: _gameFocus),
+        body: TinySwordsMouseRegion(
+          child: GameWidget(game: _gunwave, focusNode: _gameFocus),
+        ),
       ),
     );
   }
@@ -153,7 +166,7 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
           widget.campaignStage,
         );
         canShowFirstCompletionRewards = completion.wasFirstCompletion;
-        if (!completion.wasFirstCompletion) {
+        if (!completion.wasFirstCompletion && widget.roundId == null) {
           progressMessage = strings.campaignRewardsAlreadyClaimed;
         }
       } catch (error, stackTrace) {
@@ -182,7 +195,6 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
     final l10n = context.l10n;
     return CampaignUiLabels(
       health: l10n.healthPoints,
-      boss: l10n.boss,
       specialAbility: l10n.specialAbility,
       ready: l10n.abilityReady,
       paused: l10n.paused,
@@ -200,9 +212,9 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
       keyboardGuide: l10n.keyboardControlsGuide,
       keyboardAbilityGuide: l10n.keyboardAbilityControlsGuide,
       gestureInputUnavailable: l10n.gestureInputUnavailable,
+      abilityBlocked: l10n.abilityBlocked,
       abilityCooldown: l10n.abilityCooldownHud,
       abilityActive: l10n.abilityActiveHud,
-      roundProgress: l10n.roundLabel,
     );
   }
 
@@ -221,6 +233,8 @@ class GameViewState extends BaseViewState<GameView, GameViewModel> {
       MaterialPageRoute<void>(
         builder: (_) => GameView(
           campaignStage: widget.campaignStage,
+          roundId: widget.roundId,
+          feedbackPreferences: widget.feedbackPreferences,
           character: widget.character,
           playMode: widget.playMode,
           onCampaignStageCompleted: widget.onCampaignStageCompleted,

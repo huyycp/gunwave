@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -5,9 +6,9 @@ import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
-import 'package:gunwave/views/game/components/damage_number.dart';
-import 'package:gunwave/views/game/components/hit_impact.dart';
+import 'package:gunwave/views/game/combat/combat_feedback_controller.dart';
 import 'package:gunwave/data/constants/game/game_constants.dart';
+import 'package:gunwave/data/constants/game/game_hud_style.dart';
 import 'package:gunwave/data/constants/game/game_effect.dart';
 import 'package:gunwave/data/models/character_model.dart';
 import 'package:gunwave/views/game/combat/combatant.dart';
@@ -150,6 +151,7 @@ class Character extends SpriteAnimationGroupComponent
 
   @override
   void update(double dt) {
+    _hitReaction.update(dt);
     accoumulatedTime += dt;
     while (accoumulatedTime > GameConstants.refreshRate) {
       effects.update(GameConstants.refreshRate);
@@ -230,12 +232,25 @@ class Character extends SpriteAnimationGroupComponent
           other.hitbox.collisionType == CollisionType.active &&
           attackbox.collidingWith(other.hitbox) &&
           !other.isDead) {
-        other.takeDamage(Damage(_swingDamage, source: DamageSource.melee));
+        other.takeDamage(
+          Damage(
+            _swingDamage,
+            source: DamageSource.melee,
+            origin: combatCenter,
+            group: _swingGroup,
+          ),
+        );
         // debugPrint('Monster HP: ${other.hp}');
       }
 
       if (other.canDealContactDamage && !isDead) {
-        if (takeDamage(Damage(other.str, source: DamageSource.monster))) {
+        if (takeDamage(
+          Damage(
+            other.str,
+            source: DamageSource.monster,
+            origin: other.combatCenter,
+          ),
+        )) {
           other.onAttackLanded();
         }
         // debugPrint('Character HP: $hp');
@@ -430,7 +445,10 @@ class Character extends SpriteAnimationGroupComponent
         return;
       }
       isAttacking = true;
+      _swingGroup = Object();
       _swingDamage = (str * effects.consumeAttackMultiplier()).round();
+      final host = findGame();
+      if (host is Gunwave) host.onAttackSwing();
       current = GameCharacterStates.attack1;
       animationTicker?.onFrame = (frame) {
         if ([3, 4, 5].contains(frame)) {
@@ -462,7 +480,45 @@ class Character extends SpriteAnimationGroupComponent
     if (!fireEffect.isMounted && fireEffect.parent == null) add(fireEffect);
   }
 
-  /// Resolves fire and combat damage while keeping checkpoint hitboxes active.
+  Object _swingGroup = Object();
+  final _hitReaction = CombatHitReaction();
+  final Paint _swingPaint = Paint()
+    ..isAntiAlias = false
+    ..color = GameHudStyle.damageDealt;
+
+  @override
+  void render(Canvas canvas) {
+    final host = findGame();
+    _hitReaction.render(
+      canvas,
+      paint,
+      reduceMotion: host is Gunwave && host.reduceMotion,
+      drawBody: () {
+        super.render(canvas);
+        _renderSwing(canvas);
+      },
+    );
+  }
+
+  void _renderSwing(Canvas canvas) {
+    if (!isAttacking || !isAttackAvailable) return;
+    final center = Vector2(
+      hitbox.x + hitbox.width / 2,
+      hitbox.y + hitbox.height / 2,
+    );
+    final heading = math.atan2(facingDirection.y, facingDirection.x.abs());
+    const radius =
+        44.0; // Just outside the 48px body, within the existing attack reach.
+    const cell = 4.0;
+    for (var i = 0; i < 9; i++) {
+      final angle = heading + (i / 8 - .5) * math.pi * .8;
+      final x = ((center.x + math.cos(angle) * radius) / cell).round() * cell;
+      final y = ((center.y + math.sin(angle) * radius) / cell).round() * cell;
+      canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), _swingPaint);
+    }
+  }
+
+  /// Resolves accepted damage without changing collision geometry.
   @override
   bool takeDamage(Damage damage) {
     if (isDead || _hurtCooldown > 0) return false;
@@ -470,12 +526,22 @@ class Character extends SpriteAnimationGroupComponent
     if (amount <= 0) return false;
     final previous = hp;
     hp = (hp - amount).clamp(0, maxHealth);
-    DamageNumber.show(parent, combatCenter, previous - hp, player: true);
-    HitImpact.show(
+    CombatImpact.show(
       parent,
-      combatCenter,
+      CombatImpact(
+        damage: damage,
+        amount: previous - hp,
+        position: combatCenter,
+        player: true,
+        lethal: hp == 0,
+      ),
       width: hitbox.width,
       height: hitbox.height,
+    );
+    _hitReaction.trigger(
+      origin: damage.origin,
+      targetCenter: combatCenter,
+      scaleX: scale.x,
     );
     setInvicible();
     return true;

@@ -22,6 +22,7 @@
   "rewards": "Phần thưởng",
   "reset": "Đặt lại",
   "owned": "Đã sở hữu",
+  "buy": "Mua",
   "statusPoint": "Điểm trạng thái:",
   "statusBoard": "Bảng trạng thái",
   "healthPoints": "HP",
@@ -36,8 +37,12 @@
   "roundLabel": "Vòng {round} / {total}",
   "@roundLabel": {
     "placeholders": {
-      "round": { "type": "int" },
-      "total": { "type": "int" }
+      "round": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "boss": "Trùm",
@@ -46,11 +51,19 @@
   "abilityReady": "Sẵn sàng",
   "abilityCooldownHud": "CD {seconds}s",
   "@abilityCooldownHud": {
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "abilityActiveHud": "Còn {seconds}s",
   "@abilityActiveHud": {
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "campaign": "Chiến dịch",
   "continueCampaign": "Tiếp tục",
@@ -72,5 +85,28 @@
   "shopUnavailable": "Cửa hàng hiện không khả dụng",
   "roundsCount": "{count} vòng",
   "campaignRewardsAlreadyClaimed": "Phần thưởng vượt màn lần đầu đã nhận",
-  "campaignProgressSaveFailed": "Không lưu được tiến trình; chưa nhận phần thưởng"
+  "campaignProgressSaveFailed": "Không lưu được tiến trình; chưa nhận phần thưởng",
+  "previousPage": "Trước",
+  "nextPage": "Tiếp",
+  "pagePosition": "{current} / {total}",
+  "goldShortfall": "Cần thêm {amount} vàng",
+  "purchaseSucceeded": "Đã chiêu mộ nhân vật",
+  "purchaseFailed": "Mua thất bại. Vui lòng thử lại.",
+  "upgradeSucceeded": "Đã tăng chỉ số",
+  "upgradeFailed": "Tăng chỉ số thất bại. Vui lòng thử lại.",
+  "gestureCameraHint": "Điều khiển cử chỉ cần quyền camera.",
+  "cameraShake": "Rung màn hình",
+  "hitPause": "Dừng khi trúng",
+  "haptics": "Rung máy",
+  "sfx": "Âm thanh",
+  "feedbackOff": "Tắt",
+  "feedbackOn": "Bật",
+  "feedbackLow": "Nhẹ",
+  "feedbackNormal": "Thường",
+  "startRound": "Bắt đầu vòng",
+  "clearRoundFirst": "Hoàn thành Vòng {number} trước",
+  "abilityChargesCount": "{count} lượt",
+  "abilityDurationSeconds": "Hiệu lực {seconds}s",
+  "abilityCooldownSecondsLabel": "Hồi {seconds}s",
+  "abilityBlocked": "Bị chặn"
 }

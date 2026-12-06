@@ -34,9 +34,13 @@ class GameAbilityContext implements AbilityContext {
   bool dash({required double distance, required double duration}) =>
       game.character.startDash(distance: distance, duration: duration);
   @override
-  void launchProjectile(
-      {required int damage, required double range, required bool piercing}) {
-    game.world.add(AbilityProjectile(
+  void launchProjectile({
+    required int damage,
+    required double range,
+    required bool piercing,
+  }) {
+    game.world.add(
+      AbilityProjectile(
         origin: caster.combatCenter,
         direction: game.character.facingDirection,
         damage: damage,
@@ -44,13 +48,16 @@ class GameAbilityContext implements AbilityContext {
         piercing: piercing,
         visualStyle:
             AbilityVisualStyle.forKey(game.gameCharacters.ability?.key ?? '') ??
-                AbilityVisualStyle.flameBrand));
+            AbilityVisualStyle.flameBrand,
+      ),
+    );
   }
 
   @override
   void showFeedback({required double radius}) {
-    final style =
-        AbilityVisualStyle.forKey(game.gameCharacters.ability?.key ?? '');
+    final style = AbilityVisualStyle.forKey(
+      game.gameCharacters.ability?.key ?? '',
+    );
     if (style == null) return;
     _showFeedback(caster, style, radius);
     for (final monster in game.stage?.monsters ?? []) {
@@ -61,7 +68,10 @@ class GameAbilityContext implements AbilityContext {
   }
 
   void _showFeedback(
-      Combatant target, AbilityVisualStyle style, double radius) {
+    Combatant target,
+    AbilityVisualStyle style,
+    double radius,
+  ) {
     for (final feedback in game.world.children.whereType<AbilityFeedback>()) {
       if (!feedback.isFinished &&
           identical(feedback.target, target) &&
@@ -70,10 +80,13 @@ class GameAbilityContext implements AbilityContext {
         return;
       }
     }
-    game.world.add(AbilityFeedback(
+    game.world.add(
+      AbilityFeedback(
         style: style,
         target: target,
         radius: radius,
-        direction: game.character.facingDirection));
+        direction: game.character.facingDirection,
+      ),
+    );
   }
 }
