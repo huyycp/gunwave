@@ -15,9 +15,9 @@ void main() {
   });
 
   test(
-    'schema v1 supports character and ability CRUD with a valid relation',
+    'schema v2 supports character and ability CRUD with a valid relation',
     () async {
-      expect(database.schemaVersion, 1);
+      expect(database.schemaVersion, 2);
 
       await database
           .into(database.abilities)
@@ -100,7 +100,9 @@ void main() {
 
   test('player state rejects IDs other than the singleton key', () async {
     await expectLater(
-      database.into(database.playerStates).insert(
+      database
+          .into(database.playerStates)
+          .insert(
             PlayerStatesCompanion.insert(
               id: const Value(2),
               gold: 0,

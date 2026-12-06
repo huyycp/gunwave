@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gunwave/data/data_sources/local/character_local_data_source.dart';
 import 'package:gunwave/data/models/character_model.dart';
@@ -41,21 +42,29 @@ class CharacterRepository {
 
   Future<int> getGoldBalance() => _localDataSource.getGoldBalance();
 
+  Future<void> _refreshOwnedCharacters() async {
+    try {
+      await getOwnedCharacters();
+    } catch (error, stack) {
+      debugPrint('Unable to refresh committed hero data: $error\n$stack');
+    }
+  }
+
   Future<bool> updateAttr(String id, CharacterAttr attr) async {
     final updated = await _localDataSource.updateAttr(id, attr);
-    if (updated) await getOwnedCharacters();
+    if (updated) await _refreshOwnedCharacters();
     return updated;
   }
 
   Future<bool> resetAttr(String id) async {
     final reset = await _localDataSource.resetAttr(id);
-    if (reset) await getOwnedCharacters();
+    if (reset) await _refreshOwnedCharacters();
     return reset;
   }
 
   Future<bool> buyCharacter(String characterId) async {
     final bought = await _localDataSource.buyCharacter(characterId);
-    if (bought) await getOwnedCharacters();
+    if (bought) await _refreshOwnedCharacters();
     return bought;
   }
 }

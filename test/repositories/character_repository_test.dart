@@ -93,6 +93,43 @@ void main() {
     expect(await repository.getOwnedCharacters(), hasLength(2));
   });
 
+  test(
+    'shared campaign points can be spent only once across owned heroes',
+    () async {
+      await _setGold(database, 40);
+      expect(await repository.buyCharacter('hero_red'), isTrue);
+      await database
+          .update(database.playerStates)
+          .write(const PlayerStatesCompanion(statusPoints: Value(1)));
+      expect(
+        (await repository.getOwnedCharacters()).map((hero) => hero.sp),
+        everyElement(1),
+      );
+      final results = await Future.wait([
+        repository.updateAttr(CampaignHeroCatalog.starter.id, CharacterAttr.hp),
+        repository.updateAttr('hero_red', CharacterAttr.hp),
+      ]);
+      expect(results.where((success) => success), hasLength(1));
+      expect(
+        (await database.select(database.playerStates).getSingle()).statusPoints,
+        0,
+      );
+      expect(
+        (await repository.getOwnedCharacters()).map((hero) => hero.sp),
+        everyElement(0),
+      );
+      final upgradedId = results.first
+          ? CampaignHeroCatalog.starter.id
+          : 'hero_red';
+      expect(await repository.resetAttr(upgradedId), isTrue);
+      expect((await repository.getOwnedCharacter(upgradedId))?.sp, 1);
+      expect(
+        (await database.select(database.playerStates).getSingle()).statusPoints,
+        0,
+      );
+    },
+  );
+
   test('stat upgrade spends one point and reset restores base stats', () async {
     await (database.update(database.playerCharacters)..where(
           (row) => row.characterId.equals(CampaignHeroCatalog.starter.id),

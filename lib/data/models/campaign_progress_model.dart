@@ -7,14 +7,23 @@ class CampaignProgressModel {
   CampaignProgressModel({
     Set<String> completedStageIds = const {},
     this.selectedHeroId,
+    Set<String> completedRoundIds = const {},
     Map<String, int> rewardBalances = const {},
-  }) : completedStageIds = Set.unmodifiable(completedStageIds),
+  }) : completedRoundIds = Set.unmodifiable(completedRoundIds),
+       completedStageIds = Set.unmodifiable(completedStageIds),
        rewardBalances = Map.unmodifiable(rewardBalances) {
     if (this.completedStageIds.any((id) => id.trim().isEmpty)) {
       throw ArgumentError.value(
         completedStageIds,
         'completedStageIds',
         'Stage IDs must not be empty.',
+      );
+    }
+    if (this.completedRoundIds.any((id) => id.trim().isEmpty)) {
+      throw ArgumentError.value(
+        completedRoundIds,
+        'completedRoundIds',
+        'Round IDs must not be empty.',
       );
     }
     if (this.rewardBalances.values.any((amount) => amount < 0)) {
@@ -36,6 +45,7 @@ class CampaignProgressModel {
   static const schemaVersion = 1;
 
   final Set<String> completedStageIds;
+  final Set<String> completedRoundIds;
   final String? selectedHeroId;
   final Map<String, int> rewardBalances;
 
@@ -50,10 +60,12 @@ class CampaignProgressModel {
 
   CampaignProgressModel copyWith({
     Set<String>? completedStageIds,
+    Set<String>? completedRoundIds,
     String? selectedHeroId,
     Map<String, int>? rewardBalances,
   }) => CampaignProgressModel(
     completedStageIds: completedStageIds ?? this.completedStageIds,
+    completedRoundIds: completedRoundIds ?? this.completedRoundIds,
     selectedHeroId: selectedHeroId ?? this.selectedHeroId,
     rewardBalances: rewardBalances ?? this.rewardBalances,
   );
@@ -62,6 +74,7 @@ class CampaignProgressModel {
   Map<String, Object?> toJson() => {
     'schemaVersion': schemaVersion,
     'completedStageIds': completedStageIds.toList()..sort(),
+    'completedRoundIds': completedRoundIds.toList()..sort(),
     'selectedHeroId': selectedHeroId,
     'rewardBalances': Map.fromEntries(
       rewardBalances.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
@@ -102,6 +115,9 @@ class CampaignProgressModel {
 
     return CampaignProgressModel(
       completedStageIds: rawCompletedStageIds.cast<String>().toSet(),
+      completedRoundIds: (json['completedRoundIds'] as List? ?? const [])
+          .cast<String>()
+          .toSet(),
       selectedHeroId: rawSelectedHeroId as String?,
       rewardBalances: rawRewardBalances.cast<String, int>(),
     );

@@ -36,6 +36,70 @@ class CampaignProgressLocalDataSource {
         return _loadProgress();
       });
 
+  /// Validates authored identity/order in SQLite and saves one round atomically.
+  Future<CampaignStageCompletion> completeRound(
+    CampaignStageModel stage,
+    String roundId,
+  ) => _database.transaction(() async {
+    final rounds =
+        await (_database.select(_database.stageRounds)
+              ..where((r) => r.stageId.equals(stage.id))
+              ..orderBy([(r) => OrderingTerm.asc(r.roundNumber)]))
+            .get();
+    final index = rounds.indexWhere((r) => r.id == roundId);
+    if (index < 0) throw ArgumentError.value(roundId, 'roundId');
+    final progress = await _loadProgress();
+    final savedStage = await (_database.select(
+      _database.stages,
+    )..where((r) => r.id.equals(stage.id))).getSingle();
+    final prerequisite = savedStage.unlockRequirementStageId;
+    if (prerequisite != null &&
+        !progress.completedStageIds.contains(prerequisite)) {
+      throw StateError('Stage is locked.');
+    }
+    if (rounds
+            .take(index)
+            .any((r) => !progress.completedRoundIds.contains(r.id)) &&
+        !progress.completedStageIds.contains(stage.id)) {
+      throw StateError('Previous rounds are not cleared.');
+    }
+    await _database
+        .into(_database.campaignRoundClears)
+        .insert(
+          CampaignRoundClearsCompanion.insert(
+            roundId: roundId,
+            completedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    final updated = await _loadProgress();
+    if (rounds.every((r) => updated.completedRoundIds.contains(r.id))) {
+      // Resolve rewards from the authored database, not the UI payload.
+      final rows = await (_database.select(
+        _database.stageRewards,
+      )..where((r) => r.stageId.equals(stage.id))).get();
+      return completeStage(
+        stage.copyWith(
+          rewards: rows
+              .map(
+                (r) => RewardModel(
+                  type: RewardType.values.firstWhere(
+                    (t) => t.name == r.type,
+                    orElse: () => RewardType.unknown,
+                  ),
+                  amount: r.amount,
+                ),
+              )
+              .toList(),
+        ),
+      );
+    }
+    return CampaignStageCompletion(
+      progress: updated,
+      wasFirstCompletion: false,
+    );
+  });
+
   Future<CampaignStageCompletion> completeStage(CampaignStageModel stage) =>
       _database.transaction(() async {
         final previousClear = await (_database.select(
@@ -98,6 +162,9 @@ class CampaignProgressLocalDataSource {
       _database.playerStates,
     )..where((row) => row.id.equals(1))).getSingleOrNull();
     final clears = await _database.select(_database.campaignStageClears).get();
+    final roundClears = await _database
+        .select(_database.campaignRoundClears)
+        .get();
     final rewards = <String, int>{};
     if ((state?.gold ?? 0) > 0) rewards[RewardType.gold.name] = state!.gold;
     if ((state?.statusPoints ?? 0) > 0) {
@@ -105,6 +172,7 @@ class CampaignProgressLocalDataSource {
     }
     return CampaignProgressModel(
       completedStageIds: clears.map((clear) => clear.stageId).toSet(),
+      completedRoundIds: roundClears.map((clear) => clear.roundId).toSet(),
       selectedHeroId: state?.selectedHeroId,
       rewardBalances: rewards,
     );

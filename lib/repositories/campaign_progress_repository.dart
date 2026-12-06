@@ -33,6 +33,11 @@ class CampaignProgressRepository {
     return _localDataSource.completeStage(stage);
   }
 
+  Future<CampaignStageCompletion> completeRound(
+    CampaignStageModel stage,
+    String roundId,
+  ) => _localDataSource.completeRound(stage, roundId);
+
   void _validateRewards(List<RewardModel> rewards) {
     for (final reward in rewards) {
       if (reward.type == RewardType.unknown || reward.amount < 0) {

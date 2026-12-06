@@ -79,7 +79,7 @@ not imported. The app does not connect to or modify any hosted Supabase project.
 The legacy saved language choice is imported once; the old serialized campaign
 progress is discarded. Existing local saves migrate the temporary starter ID
 to the exported Adept Warrior while preserving upgrades and balances. Bundled
-catalog updates are upserted on startup; the SQLite schema remains version 1.
+catalog updates are upserted on startup; the SQLite schema is version 2.
 
 ## Verify and build
 

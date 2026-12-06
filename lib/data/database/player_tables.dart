@@ -55,6 +55,15 @@ class CampaignStageClears extends Table {
   Set<Column<Object>> get primaryKey => {stageId};
 }
 
+class CampaignRoundClears extends Table {
+  TextColumn get roundId => text()
+      .named('round_id')
+      .references(StageRounds, #id, onDelete: KeyAction.restrict)();
+  IntColumn get completedAt => integer().named('completed_at')();
+  @override
+  Set<Column<Object>> get primaryKey => {roundId};
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
 

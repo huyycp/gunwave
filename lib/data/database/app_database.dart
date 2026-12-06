@@ -20,6 +20,7 @@ part 'app_database.g.dart';
     PlayerStates,
     PlayerCharacters,
     CampaignStageClears,
+    CampaignRoundClears,
     Settings,
     AppMetadata,
   ],
@@ -30,15 +31,21 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
     onUpgrade: (migrator, from, to) async {
-      throw StateError(
-        'Missing local database migration from schema $from to $to.',
-      );
+      if (from < 2) {
+        await migrator.createTable(campaignRoundClears);
+        // Existing stage clears imply all authored rounds; never regrant rewards.
+        await customStatement(
+          'INSERT OR IGNORE INTO campaign_round_clears '
+          '(round_id, completed_at) SELECT r.id, c.completed_at '
+          'FROM stage_rounds r JOIN campaign_stage_clears c ON c.stage_id = r.stage_id',
+        );
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

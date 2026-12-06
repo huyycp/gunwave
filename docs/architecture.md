@@ -56,7 +56,9 @@ CampaignProgressRepository → Drift player state and stage clears
   gold or status points twice.
 - `PlayerStates.gold` is the single local wallet used by campaign rewards and
   Shop purchases. Owned hero stats and per-hero points are stored separately in
-  `PlayerCharacters`.
+  `PlayerCharacters`. Upgrades spend personal points first, then shared
+  `PlayerStates.statusPoints` earned from campaign rewards, in one transaction.
+  Reset returns invested points to that hero.
 - The visible Home Hub, Campaign Map, Stage Briefing, Loadout, Shop, Settings,
   combat HUD, pause menu, and results are Flame components using local sprites
   and the shared bitmap font. Flutter hosts Flame through `GameWidget` and
@@ -70,10 +72,10 @@ CampaignProgressRepository → Drift player state and stage clears
 definitions are normalized into `Abilities`, `Characters`, `Stages`,
 `Monsters`, `StageMonsters`, `StageRounds`, `RoundEncounters`, and `StageRewards`.
 Mutable local state uses `PlayerStates`, `PlayerCharacters`, and
-`CampaignStageClears`. The `Settings` table stores the app language mode, while
+`CampaignStageClears` and `CampaignRoundClears`. The `Settings` table stores the app language mode, while
 `AppMetadata` records one-time migrations.
 
-The current schema is version 1. Future schema changes must increment
+The current schema is version 2. Future schema changes must increment
 `schemaVersion`, add a Drift migration, update the schema snapshot, and exercise
 the migration with an in-memory database test. Table definitions and snapshots
 live under `lib/data/database/` and `drift_schemas/`.

@@ -40,36 +40,41 @@ class CharacterLocalDataSource {
         .toList(growable: false);
   }
 
-  Future<List<CharacterModel>> getOwnedCharacters() async {
-    final rows =
-        await (_database.select(_database.playerCharacters).join([
-              innerJoin(
-                _database.characters,
-                _database.characters.id.equalsExp(
-                  _database.playerCharacters.characterId,
-                ),
+  Future<List<CharacterModel>> getOwnedCharacters() =>
+      _database.transaction(() async {
+        final player = await _database
+            .select(_database.playerStates)
+            .getSingleOrNull();
+        final rows =
+            await (_database.select(_database.playerCharacters).join([
+                  innerJoin(
+                    _database.characters,
+                    _database.characters.id.equalsExp(
+                      _database.playerCharacters.characterId,
+                    ),
+                  ),
+                  leftOuterJoin(
+                    _database.abilities,
+                    _database.abilities.id.equalsExp(
+                      _database.characters.abilityId,
+                    ),
+                  ),
+                ])..orderBy([
+                  OrderingTerm.asc(_database.playerCharacters.acquiredAt),
+                  OrderingTerm.asc(_database.characters.id),
+                ]))
+                .get();
+        return rows
+            .map(
+              (row) => _toModel(
+                row.readTable(_database.characters),
+                row.readTableOrNull(_database.abilities),
+                owned: row.readTable(_database.playerCharacters),
+                sharedPoints: player?.statusPoints ?? 0,
               ),
-              leftOuterJoin(
-                _database.abilities,
-                _database.abilities.id.equalsExp(
-                  _database.characters.abilityId,
-                ),
-              ),
-            ])..orderBy([
-              OrderingTerm.asc(_database.playerCharacters.acquiredAt),
-              OrderingTerm.asc(_database.characters.id),
-            ]))
-            .get();
-    return rows
-        .map(
-          (row) => _toModel(
-            row.readTable(_database.characters),
-            row.readTableOrNull(_database.abilities),
-            owned: row.readTable(_database.playerCharacters),
-          ),
-        )
-        .toList(growable: false);
-  }
+            )
+            .toList(growable: false);
+      });
 
   Future<List<CharacterModel>> getUnownedCharacters() async {
     final ownedIds = (await _database.select(_database.playerCharacters).get())
@@ -133,35 +138,51 @@ class CharacterLocalDataSource {
     return true;
   });
 
-  Future<bool> updateAttr(String characterId, CharacterAttr attr) =>
-      _database.transaction(() async {
-        final character =
-            await (_database.select(_database.playerCharacters)
-                  ..where((row) => row.characterId.equals(characterId)))
-                .getSingleOrNull();
-        if (character == null || character.statusPoints < 1) return false;
+  Future<bool> updateAttr(
+    String characterId,
+    CharacterAttr attr,
+  ) => _database.transaction(() async {
+    final character = await (_database.select(
+      _database.playerCharacters,
+    )..where((row) => row.characterId.equals(characterId))).getSingleOrNull();
+    if (character == null) return false;
+    final player = await _database
+        .select(_database.playerStates)
+        .getSingleOrNull();
+    final usePersonalPoint = character.statusPoints > 0;
+    if (!usePersonalPoint && (player == null || player.statusPoints < 1)) {
+      return false;
+    }
+    final remainingPoints = character.statusPoints - (usePersonalPoint ? 1 : 0);
+    if (!usePersonalPoint) {
+      await (_database.update(
+        _database.playerStates,
+      )..where((row) => row.id.equals(1))).write(
+        PlayerStatesCompanion(statusPoints: Value(player!.statusPoints - 1)),
+      );
+    }
 
-        final updated = switch (attr) {
-          CharacterAttr.hp => character.copyWith(
-            hp: character.hp + 1,
-            statusPoints: character.statusPoints - 1,
-          ),
-          CharacterAttr.str => character.copyWith(
-            strength: character.strength + 1,
-            statusPoints: character.statusPoints - 1,
-          ),
-          CharacterAttr.vit => character.copyWith(
-            vitality: character.vitality + 1,
-            statusPoints: character.statusPoints - 1,
-          ),
-          CharacterAttr.agi => character.copyWith(
-            agility: character.agility + 1,
-            statusPoints: character.statusPoints - 1,
-          ),
-        };
-        await _database.update(_database.playerCharacters).replace(updated);
-        return true;
-      });
+    final updated = switch (attr) {
+      CharacterAttr.hp => character.copyWith(
+        hp: character.hp + 1,
+        statusPoints: remainingPoints,
+      ),
+      CharacterAttr.str => character.copyWith(
+        strength: character.strength + 1,
+        statusPoints: remainingPoints,
+      ),
+      CharacterAttr.vit => character.copyWith(
+        vitality: character.vitality + 1,
+        statusPoints: remainingPoints,
+      ),
+      CharacterAttr.agi => character.copyWith(
+        agility: character.agility + 1,
+        statusPoints: remainingPoints,
+      ),
+    };
+    await _database.update(_database.playerCharacters).replace(updated);
+    return true;
+  });
 
   Future<bool> resetAttr(String characterId) => _database.transaction(() async {
     final character = await (_database.select(
@@ -200,6 +221,7 @@ class CharacterLocalDataSource {
     Character row,
     Ability? abilityRow, {
     PlayerCharacter? owned,
+    int sharedPoints = 0,
   }) => CharacterModel(
     id: row.id,
     name: row.name,
@@ -209,7 +231,7 @@ class CharacterLocalDataSource {
     str: owned?.strength ?? row.baseStr,
     vit: owned?.vitality ?? row.baseVit,
     agi: owned?.agility ?? row.baseAgi,
-    sp: owned?.statusPoints ?? 0,
+    sp: (owned?.statusPoints ?? 0) + sharedPoints,
     abilityId: row.abilityId,
     ability: abilityRow == null ? null : _toAbilityModel(abilityRow),
   );
